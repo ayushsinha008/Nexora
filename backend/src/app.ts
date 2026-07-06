@@ -1,0 +1,43 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import dotenv from 'dotenv';
+import { notFound, errorHandler } from './middleware/errorMiddleware';
+
+import authRoutes from './routes/authRoutes';
+import workspaceRoutes from './routes/workspaceRoutes';
+import documentRoutes from './routes/documentRoutes';
+import taskRoutes from './routes/taskRoutes';
+import commentRoutes from './routes/commentRoutes';
+import activityRoutes from './routes/activityRoutes';
+import exportRoutes from './routes/exportRoutes';
+import notificationRoutes from './routes/notificationRoutes';
+
+dotenv.config();
+
+const app = express();
+
+app.use(cors({
+  origin: process.env.CLIENT_URL || 'http://localhost:3000',
+  credentials: true
+}));
+app.use(helmet());
+app.use(express.json());
+
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok', service: 'Nexora API' });
+});
+
+app.use('/api/auth', authRoutes);
+app.use('/api/workspaces', workspaceRoutes);
+app.use('/api/documents', documentRoutes);
+app.use('/api/tasks', taskRoutes);
+app.use('/api/comments', commentRoutes);
+app.use('/api/activity', activityRoutes);
+app.use('/api/export', exportRoutes);
+app.use('/api/notifications', notificationRoutes);
+
+app.use(notFound);
+app.use(errorHandler);
+
+export default app;

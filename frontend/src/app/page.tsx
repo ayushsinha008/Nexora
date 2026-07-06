@@ -24,20 +24,27 @@ export default function LandingPage() {
         </nav>
       </header>
       <main className="flex-1">
-        <section className="w-full py-24 md:py-32 lg:py-48 xl:py-56 bg-slate-50">
-          <div className="container px-4 md:px-6">
-            <div className="flex flex-col items-center space-y-4 text-center">
-              <div className="space-y-2 max-w-[800px]">
-                <h1 className="text-4xl font-bold tracking-tighter sm:text-5xl md:text-6xl lg:text-7xl/none">
-                  Collaborate in real-time. <br className="hidden sm:block" /> Seamlessly.
+        <section className="relative w-full py-24 md:py-32 lg:py-48 overflow-hidden bg-slate-50">
+          <div className="absolute inset-0 bg-grid-slate-100/[0.04] bg-[bottom_1px_center] dark:bg-grid-slate-900/[0.04] dark:bg-[bottom_1px_center]" style={{ maskImage: 'linear-gradient(to bottom, transparent, black)' }}></div>
+          <div className="container relative px-4 md:px-6">
+            <div className="flex flex-col items-center space-y-8 text-center">
+              <div className="inline-flex items-center rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-sm text-primary font-medium">
+                 ✨ Nexora 2.0 is now live
+              </div>
+              <div className="space-y-4 max-w-[850px]">
+                <h1 className="text-5xl font-bold tracking-tight text-slate-900 sm:text-6xl md:text-7xl">
+                  The unified workspace for <span className="text-primary">high-performing</span> teams.
                 </h1>
-                <p className="mx-auto max-w-[700px] text-gray-500 md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed dark:text-gray-400">
-                  Nexora brings your team's documents, tasks, and conversations into one unified, real-time workspace.
+                <p className="mx-auto max-w-[650px] text-slate-600 md:text-xl leading-relaxed">
+                  Bring your projects, tasks, documents, and real-time conversations into one beautiful, blazingly fast platform.
                 </p>
               </div>
-              <div className="space-x-4 mt-8">
+              <div className="flex flex-col sm:flex-row gap-4 mt-8">
                 <Link href="/register">
-                  <Button size="lg" className="h-12 px-8">Get Started for Free</Button>
+                  <Button size="lg" className="h-12 px-8 rounded-full shadow-lg shadow-primary/25">Get Started for Free</Button>
+                </Link>
+                <Link href="#features">
+                  <Button size="lg" variant="outline" className="h-12 px-8 rounded-full">See How It Works</Button>
                 </Link>
               </div>
             </div>

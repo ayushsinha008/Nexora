@@ -9,7 +9,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardFooter } from '@/comp
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { FileText, Plus } from 'lucide-react';
+import { FileText, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { use } from 'react';
 
@@ -52,6 +52,18 @@ export default function DocumentsPage({ params }: { params: Promise<{ id: string
       toast.error(error.response?.data?.message || 'Failed to create document');
     } finally {
       setIsCreating(false);
+    }
+  };
+
+  const handleDeleteDocument = async (e: React.MouseEvent, docId: string) => {
+    e.stopPropagation();
+    if (!confirm('Are you sure you want to delete this document?')) return;
+    try {
+      await api.delete(`/documents/${docId}`);
+      setDocuments(documents.filter(d => d._id !== docId));
+      toast.success('Document deleted');
+    } catch (error) {
+      toast.error('Failed to delete document');
     }
   };
 
@@ -123,9 +135,14 @@ export default function DocumentsPage({ params }: { params: Promise<{ id: string
                   {doc.title}
                 </CardTitle>
               </CardHeader>
-              <CardFooter className="mt-auto pt-4 text-xs text-gray-500 border-t flex justify-between">
-                <span>Updated: {new Date(doc.updatedAt).toLocaleDateString()}</span>
-                <span>v{doc.version}</span>
+              <CardFooter className="mt-auto pt-4 text-xs text-gray-500 border-t flex justify-between items-center">
+                <div className="flex flex-col">
+                  <span>Updated: {new Date(doc.updatedAt).toLocaleDateString()}</span>
+                  <span>v{doc.version}</span>
+                </div>
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-red-500 hover:text-red-700 hover:bg-red-50" onClick={(e) => handleDeleteDocument(e, doc._id)}>
+                  <Trash2 className="h-4 w-4" />
+                </Button>
               </CardFooter>
             </Card>
           ))}

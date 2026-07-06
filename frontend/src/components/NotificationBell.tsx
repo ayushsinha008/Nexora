@@ -91,6 +91,7 @@ export function NotificationBell() {
 
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
+      {/* @ts-expect-error asChild is valid but missing in some versions */}
       <PopoverTrigger asChild>
         <Button variant="ghost" size="icon" className="relative">
           <Bell className="h-5 w-5" />

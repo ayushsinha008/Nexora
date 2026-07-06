@@ -186,3 +186,37 @@ export const getDocumentVersions = async (req: AuthRequest, res: Response, next:
         next(error);
     }
 };
+
+export const deleteDocument = async (req: AuthRequest, res: Response, next: NextFunction) => {
+    try {
+        const document = await Document.findById(req.params.id);
+        if (!document) {
+            res.status(404);
+            throw new Error('Document not found');
+        }
+
+        const workspace = await Workspace.findOne({
+            _id: document.workspace,
+            'members.user': req.user._id
+        });
+    
+        if (!workspace) {
+            res.status(403);
+            throw new Error('Not authorized to delete this document');
+        }
+
+        await Document.deleteOne({ _id: document._id });
+        await DocumentVersion.deleteMany({ document: document._id });
+
+        await Activity.create({
+            actor: req.user._id,
+            action: 'deleted document',
+            target: document.title,
+            workspace: document.workspace,
+        });
+
+        res.json({ message: 'Document deleted successfully' });
+    } catch (error) {
+        next(error);
+    }
+};

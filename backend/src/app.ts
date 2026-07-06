@@ -12,6 +12,11 @@ import commentRoutes from './routes/commentRoutes';
 import activityRoutes from './routes/activityRoutes';
 import exportRoutes from './routes/exportRoutes';
 import notificationRoutes from './routes/notificationRoutes';
+import searchRoutes from './routes/searchRoutes';
+import subtaskRoutes from './routes/subtaskRoutes';
+import attachmentRoutes from './routes/attachmentRoutes';
+import messengerRoutes from './routes/messengerRoutes';
+import eventRoutes from './routes/eventRoutes';
 
 dotenv.config();
 
@@ -36,6 +41,14 @@ app.use('/api/comments', commentRoutes);
 app.use('/api/activity', activityRoutes);
 app.use('/api/export', exportRoutes);
 app.use('/api/notifications', notificationRoutes);
+import dashboardRoutes from './routes/dashboardRoutes';
+
+app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/search', searchRoutes);
+app.use('/api/subtasks', subtaskRoutes);
+app.use('/api/attachments', attachmentRoutes);
+app.use('/api/messenger', messengerRoutes);
+app.use('/api/events', eventRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

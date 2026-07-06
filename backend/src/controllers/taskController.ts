@@ -37,6 +37,19 @@ export const createTask = async (req: AuthRequest, res: Response, next: NextFunc
             workspace: workspaceId,
         });
 
+        if (assignee && assignee !== req.user._id.toString()) {
+            const { createNotification } = await import('../services/notificationService');
+            await createNotification(
+                assignee,
+                'New Task Assigned',
+                `You have been assigned to task: ${title}`,
+                'task_assigned',
+                workspaceId,
+                undefined,
+                task._id.toString()
+            );
+        }
+
         res.status(201).json(task);
     } catch (error) {
         next(error);
@@ -113,6 +126,31 @@ export const updateTask = async (req: AuthRequest, res: Response, next: NextFunc
                 target: updatedTask.title,
                 workspace: task.workspace,
             });
+            if (updatedTask.assignee && updatedTask.assignee.toString() !== req.user._id.toString()) {
+                const { createNotification } = await import('../services/notificationService');
+                await createNotification(
+                    updatedTask.assignee.toString(),
+                    'Task Status Changed',
+                    `Task "${updatedTask.title}" was moved to ${updatedTask.status}`,
+                    'task_status',
+                    task.workspace.toString(),
+                    undefined,
+                    task._id.toString()
+                );
+            }
+        }
+
+        if (assignee !== undefined && assignee !== task.assignee?.toString() && assignee !== req.user._id.toString()) {
+            const { createNotification } = await import('../services/notificationService');
+            await createNotification(
+                assignee,
+                'Task Assigned',
+                `You were assigned to task: ${updatedTask.title}`,
+                'task_assigned',
+                task.workspace.toString(),
+                undefined,
+                task._id.toString()
+            );
         }
 
         res.json(populatedTask);

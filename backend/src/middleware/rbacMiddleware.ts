@@ -7,7 +7,7 @@ import { AuthRequest } from './authMiddleware';
 export const requireWorkspaceRole = (allowedRoles: Role[]) => {
   return async (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
-      const workspaceId = req.params.workspaceId || req.body.workspaceId || req.params.id;
+      const workspaceId = req.params?.workspaceId || req.body?.workspaceId || req.params?.id;
       if (!workspaceId) {
         res.status(400);
         throw new Error('Workspace ID required for RBAC check');
@@ -23,7 +23,7 @@ export const requireWorkspaceRole = (allowedRoles: Role[]) => {
 export const requireEntityRole = (entityModel: any, allowedRoles: Role[], idParam: string = 'id') => {
   return async (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
-      const entityId = req.params[idParam] || req.body[idParam];
+      const entityId = req.params?.[idParam] || req.body?.[idParam];
       if (!entityId) {
         res.status(400);
         throw new Error('Entity ID required');

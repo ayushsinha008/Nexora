@@ -111,36 +111,40 @@ export default function DocumentsPage({ params }: { params: Promise<{ id: string
       </div>
 
       {loading ? (
-        <div>Loading...</div>
+        <div className="text-center text-slate-500 py-12">Loading documents...</div>
       ) : documents.length === 0 ? (
-        <div className="flex flex-col items-center justify-center p-12 text-center border rounded-lg bg-white border-dashed">
-          <FileText className="h-12 w-12 text-gray-400 mb-4" />
-          <h3 className="text-lg font-semibold">No documents yet</h3>
-          <p className="text-sm text-gray-500 mt-2 mb-4">
-            Create your first document to start collaborating.
+        <div className="flex flex-col items-center justify-center p-16 text-center border rounded-xl bg-slate-50/50 border-dashed">
+          <div className="w-16 h-16 bg-white shadow-sm border rounded-2xl flex items-center justify-center mb-6">
+             <FileText className="h-8 w-8 text-primary" />
+          </div>
+          <h3 className="text-xl font-bold text-slate-800">No documents yet</h3>
+          <p className="text-slate-500 mt-2 mb-6 max-w-sm mx-auto">
+            Create your first document to start collaborating in real-time with your team.
           </p>
-          <Button onClick={() => setIsCreateOpen(true)}>Create Document</Button>
+          <Button onClick={() => setIsCreateOpen(true)} className="rounded-full shadow-sm"><Plus className="mr-2 h-4 w-4" /> Create Document</Button>
         </div>
       ) : (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {documents.map((doc) => (
             <Card 
               key={doc._id} 
-              className="cursor-pointer hover:shadow-md transition-shadow flex flex-col"
+              className="cursor-pointer hover:shadow-lg hover:border-primary/50 transition-all flex flex-col group"
               onClick={() => router.push(`/workspace/${id}/documents/${doc._id}`)}
             >
-              <CardHeader className="pb-2">
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <FileText className="h-4 w-4 text-blue-500" />
-                  {doc.title}
+              <CardHeader className="pb-4">
+                <CardTitle className="text-lg flex items-start gap-3 leading-snug">
+                  <div className="p-2 bg-primary/10 rounded-lg text-primary shrink-0 group-hover:bg-primary group-hover:text-white transition-colors">
+                     <FileText className="h-5 w-5" />
+                  </div>
+                  <span className="mt-1 line-clamp-2">{doc.title}</span>
                 </CardTitle>
               </CardHeader>
-              <CardFooter className="mt-auto pt-4 text-xs text-gray-500 border-t flex justify-between items-center">
-                <div className="flex flex-col">
-                  <span>Updated: {new Date(doc.updatedAt).toLocaleDateString()}</span>
-                  <span>v{doc.version}</span>
+              <CardFooter className="mt-auto pt-4 text-xs text-slate-500 border-t bg-slate-50/50 flex justify-between items-center rounded-b-xl">
+                <div className="flex flex-col gap-1">
+                  <span className="font-medium text-slate-700">v{doc.version}</span>
+                  <span>Updated {new Date(doc.updatedAt).toLocaleDateString()}</span>
                 </div>
-                <Button variant="ghost" size="icon" className="h-8 w-8 text-red-500 hover:text-red-700 hover:bg-red-50" onClick={(e) => handleDeleteDocument(e, doc._id)}>
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-red-600 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-all" onClick={(e) => handleDeleteDocument(e, doc._id)}>
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </CardFooter>

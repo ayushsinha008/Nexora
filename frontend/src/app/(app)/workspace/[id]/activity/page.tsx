@@ -8,6 +8,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
 import { use } from 'react';
+import { Activity } from 'lucide-react';
 
 export default function ActivityPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -56,30 +57,45 @@ export default function ActivityPage({ params }: { params: Promise<{ id: string 
         <p className="text-gray-500 mt-2">See what's happening in your workspace.</p>
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-6 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-slate-200 before:to-transparent">
         {activities.length === 0 ? (
-           <div className="text-center p-8 text-gray-500 border rounded-lg border-dashed">
-              No activity recorded yet.
+           <div className="text-center p-12 text-gray-500 border rounded-xl border-dashed bg-slate-50/50">
+              <div className="mx-auto w-12 h-12 bg-white rounded-full flex items-center justify-center border shadow-sm mb-4">
+                <Activity className="h-5 w-5 text-gray-400" />
+              </div>
+              <h3 className="text-lg font-semibold text-slate-700">No activity yet</h3>
+              <p className="text-sm">When things happen in this workspace, they'll show up here.</p>
            </div>
         ) : (
-          activities.map((activity) => (
-            <Card key={activity._id}>
-              <CardContent className="p-4 flex items-center gap-4">
-                <Avatar className="h-10 w-10">
-                  <AvatarFallback>{activity.actor?.name?.charAt(0) || 'U'}</AvatarFallback>
-                </Avatar>
-                <div className="flex-1 space-y-1">
-                  <p className="text-sm">
-                    <span className="font-semibold">{activity.actor?.name || 'Unknown User'}</span>
-                    {' '}{activity.action}{' '}
-                    <span className="font-semibold">{activity.target}</span>
-                  </p>
-                  <p className="text-xs text-gray-500">
-                    {formatDistanceToNow(new Date(activity.createdAt), { addSuffix: true })}
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
+          activities.map((activity, index) => (
+            <div key={activity._id} className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
+              {/* Timeline dot */}
+              <div className="flex items-center justify-center w-10 h-10 rounded-full border border-white bg-slate-100 group-hover:bg-primary/10 group-hover:text-primary shadow shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 z-10 transition-colors">
+                 <Avatar className="h-8 w-8">
+                   <AvatarFallback className="text-xs font-medium">{activity.actor?.name?.charAt(0) || 'U'}</AvatarFallback>
+                 </Avatar>
+              </div>
+              
+              <Card className="w-[calc(100%-3rem)] md:w-[calc(50%-2.5rem)] hover:shadow-md transition-shadow">
+                <CardContent className="p-4">
+                  <div className="flex flex-col space-y-2">
+                    <div className="flex items-center justify-between">
+                       <span className="text-sm font-semibold text-slate-700">
+                          {activity.actor?.name || 'Unknown User'}
+                       </span>
+                       <span className="text-[10px] uppercase font-bold text-slate-400">
+                          {formatDistanceToNow(new Date(activity.createdAt), { addSuffix: true })}
+                       </span>
+                    </div>
+                    <p className="text-sm text-slate-600">
+                      {activity.action === 'created' ? 'Created a new' : activity.action === 'updated' ? 'Updated' : activity.action === 'deleted' ? 'Deleted' : activity.action}
+                      {' '}
+                      <span className="font-medium text-slate-900">{activity.target}</span>
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           ))
         )}
       </div>

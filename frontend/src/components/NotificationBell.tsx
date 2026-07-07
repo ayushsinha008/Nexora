@@ -93,47 +93,54 @@ export function NotificationBell() {
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       {/* @ts-expect-error asChild is valid but missing in some versions */}
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative">
+        <Button variant="ghost" size="icon" className="relative hover:bg-slate-100 rounded-full h-9 w-9 text-slate-600">
           <Bell className="h-5 w-5" />
           {unreadCount > 0 && (
-            <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-red-500"></span>
+            <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-red-500 ring-2 ring-white"></span>
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-80 p-0" align="end">
-        <div className="flex items-center justify-between px-4 py-3 border-b">
-          <h4 className="font-semibold text-sm">Notifications</h4>
+      <PopoverContent className="w-80 p-0 rounded-xl shadow-lg border-slate-200" align="end" sideOffset={8}>
+        <div className="flex items-center justify-between px-4 py-3 border-b bg-slate-50/50 rounded-t-xl">
+          <h4 className="font-semibold text-sm text-slate-800">Notifications</h4>
           {unreadCount > 0 && (
-            <Button variant="ghost" size="sm" onClick={markAllAsRead} className="h-8 text-xs px-2">
-              <CheckCheck className="h-4 w-4 mr-1" />
+            <Button variant="ghost" size="sm" onClick={markAllAsRead} className="h-7 text-[11px] px-2 text-primary hover:bg-primary/10 hover:text-primary">
+              <CheckCheck className="h-3.5 w-3.5 mr-1" />
               Mark all read
             </Button>
           )}
         </div>
         <ScrollArea className="h-80">
           {notifications.length === 0 ? (
-            <div className="p-4 text-center text-sm text-gray-500">
-              No notifications yet
+            <div className="flex flex-col items-center justify-center h-full p-6 text-center">
+              <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center mb-3">
+                 <Bell className="h-5 w-5 text-slate-400" />
+              </div>
+              <p className="text-sm font-medium text-slate-700">All caught up</p>
+              <p className="text-xs text-slate-500 mt-1">You have no new notifications.</p>
             </div>
           ) : (
-            <div className="flex flex-col">
+            <div className="flex flex-col divide-y">
               {notifications.map((notification) => (
                 <div 
                   key={notification._id} 
-                  className={`flex flex-col p-4 border-b last:border-0 hover:bg-slate-50 transition-colors ${!notification.read ? 'bg-blue-50/50' : ''}`}
+                  className={`flex items-start gap-3 p-4 transition-colors ${!notification.read ? 'bg-blue-50/40 hover:bg-blue-50/60' : 'hover:bg-slate-50'}`}
                 >
-                  <div className="flex justify-between items-start mb-1">
-                    <span className="font-medium text-sm">{notification.title}</span>
-                    {!notification.read && (
-                      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => markAsRead(notification._id)}>
-                        <Check className="h-4 w-4 text-gray-500" />
-                      </Button>
-                    )}
+                  <div className={`mt-0.5 w-2 h-2 rounded-full shrink-0 ${!notification.read ? 'bg-blue-500' : 'bg-transparent'}`} />
+                  <div className="flex-1 space-y-1">
+                    <div className="flex justify-between items-start gap-2">
+                      <span className="font-semibold text-sm text-slate-800 leading-tight">{notification.title}</span>
+                      {!notification.read && (
+                        <button onClick={() => markAsRead(notification._id)} className="text-slate-400 hover:text-primary transition-colors shrink-0" title="Mark as read">
+                          <Check className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-600 leading-relaxed">{notification.message}</p>
+                    <p className="text-[10px] text-slate-400 uppercase font-medium mt-1.5">
+                      {new Date(notification.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                    </p>
                   </div>
-                  <span className="text-sm text-gray-600">{notification.message}</span>
-                  <span className="text-xs text-gray-400 mt-2">
-                    {new Date(notification.createdAt).toLocaleString()}
-                  </span>
                 </div>
               ))}
             </div>

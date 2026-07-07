@@ -10,6 +10,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { use } from 'react';
+import { Users } from 'lucide-react';
 
 export default function MembersPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -80,33 +81,42 @@ export default function MembersPage({ params }: { params: Promise<{ id: string }
         </Card>
       )}
 
-      <div className="space-y-4">
-        {activeWorkspace.members.map((member) => (
-          <Card key={member.user._id}>
-            <CardContent className="p-4 flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <Avatar>
-                  <AvatarFallback>{member.user.name.charAt(0)}</AvatarFallback>
-                </Avatar>
-                <div>
-                  <p className="font-semibold">{member.user.name}</p>
-                  <p className="text-sm text-gray-500">{member.user.email}</p>
+        <Card>
+          <CardHeader className="border-b bg-slate-50/50">
+            <CardTitle className="text-lg flex items-center gap-2">
+               <Users className="h-5 w-5 text-primary" /> Workspace Members
+            </CardTitle>
+          </CardHeader>
+          <div className="divide-y">
+            {activeWorkspace.members.map((member) => (
+              <div key={member.user._id} className="p-4 flex items-center justify-between hover:bg-slate-50 transition-colors">
+                <div className="flex items-center gap-4">
+                  <Avatar className="h-10 w-10 border shadow-sm">
+                    <AvatarFallback className="bg-primary/10 text-primary font-semibold">{member.user.name.charAt(0)}</AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <p className="font-semibold text-slate-800 text-sm">{member.user.name}</p>
+                    <p className="text-xs text-slate-500">{member.user.email}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-4">
+                  <span className={`text-xs font-bold uppercase px-2.5 py-1 rounded-full border ${
+                    member.role === 'OWNER' ? 'bg-purple-100 text-purple-700 border-purple-200' :
+                    member.role === 'ADMIN' ? 'bg-blue-100 text-blue-700 border-blue-200' :
+                    'bg-slate-100 text-slate-700 border-slate-200'
+                  }`}>
+                    {member.role}
+                  </span>
+                  {canManage && member.user._id !== user._id && member.role !== 'OWNER' && (
+                    <Button variant="ghost" size="sm" className="h-8 text-xs text-red-500 hover:text-red-600 hover:bg-red-50" onClick={() => handleRemove(member.user._id)}>
+                      Remove
+                    </Button>
+                  )}
                 </div>
               </div>
-              <div className="flex items-center gap-4">
-                <span className="text-sm font-medium bg-gray-100 px-2 py-1 rounded">
-                  {member.role}
-                </span>
-                {canManage && member.user._id !== user._id && member.role !== 'OWNER' && (
-                  <Button variant="destructive" size="sm" onClick={() => handleRemove(member.user._id)}>
-                    Remove
-                  </Button>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+            ))}
+          </div>
+        </Card>
     </div>
   );
 }

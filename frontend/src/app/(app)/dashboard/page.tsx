@@ -36,6 +36,7 @@ export default function DashboardPage() {
   const [isCreating, setIsCreating] = useState(false);
   
   const [data, setData] = useState<DashboardStats | null>(null);
+  const [invitations, setInvitations] = useState<any[]>([]);
   const [loadingStats, setLoadingStats] = useState(true);
 
   useEffect(() => {
@@ -48,6 +49,7 @@ export default function DashboardPage() {
     setActiveWorkspaceId('');
     if (user) {
       fetchDashboard();
+      fetchInvitations();
       fetchWorkspaces();
     }
   }, [user]);
@@ -62,6 +64,37 @@ export default function DashboardPage() {
       toast.error('Failed to load dashboard');
     } finally {
       setLoadingStats(false);
+    }
+  };
+
+  const fetchInvitations = async () => {
+    try {
+      const res = await api.get('/invitations');
+      setInvitations(res.data);
+    } catch (error) {
+      console.error('Failed to fetch invitations', error);
+    }
+  };
+
+  const handleAcceptInvitation = async (invitationId: string) => {
+    try {
+      await api.patch(`/invitations/${invitationId}/accept`);
+      toast.success('Invitation accepted!');
+      fetchInvitations();
+      fetchDashboard();
+      fetchWorkspaces();
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Failed to accept invitation');
+    }
+  };
+
+  const handleDeclineInvitation = async (invitationId: string) => {
+    try {
+      await api.patch(`/invitations/${invitationId}/decline`);
+      toast.success('Invitation declined');
+      fetchInvitations();
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Failed to decline invitation');
     }
   };
 
@@ -163,6 +196,34 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
       </div>
+
+      {invitations.length > 0 && (
+        <Card className="border-primary/20 shadow-sm bg-primary/5">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+              Pending Invitations
+            </CardTitle>
+            <CardDescription>You have been invited to join the following projects.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {invitations.map(invitation => (
+                <div key={invitation._id} className="flex items-center justify-between bg-card border p-4 rounded-lg">
+                  <div>
+                    <p className="font-semibold">{invitation.workspace.name}</p>
+                    <p className="text-sm text-muted-foreground">Invited by {invitation.invitedBy.name} as {invitation.role.toLowerCase()}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" onClick={() => handleDeclineInvitation(invitation._id)}>Decline</Button>
+                    <Button size="sm" onClick={() => handleAcceptInvitation(invitation._id)}>Accept</Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-7">
         <Card className="col-span-1 lg:col-span-4">

@@ -87,22 +87,105 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           Main Menu
         </div>
         <nav className="space-y-1 px-2 mb-6">
-          {globalNav.map((item) => {
-            const isActive = pathname === item.href || (item.name === 'Projects' && pathname.startsWith('/workspace') && !activeWorkspace);
-            return (
+          <Link
+            href="/dashboard"
+            onClick={() => setIsMobileMenuOpen(false)}
+            className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+              pathname === '/dashboard' ? 'bg-primary text-primary-foreground' : 'text-secondary-foreground hover:bg-secondary hover:text-foreground'
+            }`}
+          >
+            <Home className="h-4 w-4" />
+            Home
+          </Link>
+          
+          <div className="pt-2">
+            <div className="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-secondary-foreground">
+              <FolderKanban className="h-4 w-4" />
+              Projects
+            </div>
+            <div className="ml-6 space-y-1 mt-1 border-l-2 pl-2 border-border/50">
               <Link
-                key={item.name}
-                href={item.href}
+                href="/dashboard"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                  isActive ? 'bg-primary text-primary-foreground' : 'text-secondary-foreground hover:bg-secondary hover:text-foreground'
+                className={`flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors ${
+                  pathname === '/dashboard' ? 'text-foreground font-semibold' : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                <item.icon className="h-4 w-4" />
-                {item.name}
+                All Projects
               </Link>
-            );
-          })}
+              {workspaces.map((workspace) => {
+                const isWorkspaceActive = activeWorkspace?._id === workspace._id;
+                return (
+                  <Link
+                    key={workspace._id}
+                    href={`/workspace/${workspace._id}`}
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className={`flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors ${
+                      isWorkspaceActive ? 'text-primary font-semibold bg-primary/10' : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    <div className="w-1.5 h-1.5 rounded-full bg-primary/50" />
+                    <span className="truncate">{workspace.name}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+          
+          <Link
+            href="/my-tasks"
+            onClick={() => setIsMobileMenuOpen(false)}
+            className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors mt-2 ${
+              pathname === '/my-tasks' ? 'bg-primary text-primary-foreground' : 'text-secondary-foreground hover:bg-secondary hover:text-foreground'
+            }`}
+          >
+            <CheckSquare className="h-4 w-4" />
+            My Tasks
+          </Link>
+          
+          <Link
+            href="/global-documents"
+            onClick={() => setIsMobileMenuOpen(false)}
+            className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+              pathname === '/global-documents' ? 'bg-primary text-primary-foreground' : 'text-secondary-foreground hover:bg-secondary hover:text-foreground'
+            }`}
+          >
+            <FileText className="h-4 w-4" />
+            Documents
+          </Link>
+
+          <Link
+            href="/messenger"
+            onClick={() => setIsMobileMenuOpen(false)}
+            className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+              pathname === '/messenger' ? 'bg-primary text-primary-foreground' : 'text-secondary-foreground hover:bg-secondary hover:text-foreground'
+            }`}
+          >
+            <MessageSquare className="h-4 w-4" />
+            Messenger
+          </Link>
+
+          <Link
+            href="/calendar"
+            onClick={() => setIsMobileMenuOpen(false)}
+            className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+              pathname === '/calendar' ? 'bg-primary text-primary-foreground' : 'text-secondary-foreground hover:bg-secondary hover:text-foreground'
+            }`}
+          >
+            <Calendar className="h-4 w-4" />
+            Calendar
+          </Link>
+          
+          <Link
+            href="/help"
+            onClick={() => setIsMobileMenuOpen(false)}
+            className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+              pathname === '/help' ? 'bg-primary text-primary-foreground' : 'text-secondary-foreground hover:bg-secondary hover:text-foreground'
+            }`}
+          >
+            <div className="w-4 h-4 rounded-full border border-current flex items-center justify-center text-[10px] font-bold">?</div>
+            Help & Getting Started
+          </Link>
         </nav>
 
         {activeWorkspace && (

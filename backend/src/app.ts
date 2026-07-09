@@ -17,6 +17,7 @@ import subtaskRoutes from './routes/subtaskRoutes';
 import attachmentRoutes from './routes/attachmentRoutes';
 import messengerRoutes from './routes/messengerRoutes';
 import eventRoutes from './routes/eventRoutes';
+import invitationRoutes from './routes/invitationRoutes';
 
 dotenv.config();
 
@@ -49,6 +50,7 @@ app.use('/api/subtasks', subtaskRoutes);
 app.use('/api/attachments', attachmentRoutes);
 app.use('/api/messenger', messengerRoutes);
 app.use('/api/events', eventRoutes);
+app.use('/api/invitations', invitationRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

@@ -24,13 +24,11 @@ export default function MembersPage({ params }: { params: Promise<{ id: string }
     if (!email.trim()) return;
     setIsInviting(true);
     try {
-      await api.post(`/workspaces/${id}/members`, { email, role: 'MEMBER' });
-      toast.success('Member added successfully');
+      await api.post(`/invitations/workspaces/${id}`, { email, role: 'MEMBER' });
+      toast.success('Invitation sent successfully');
       setEmail('');
-      // refresh workspace
-      await api.get(`/workspaces/${id}`).then(res => setActiveWorkspaceId(res.data._id));
     } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Failed to add member');
+      toast.error(error.response?.data?.message || 'Failed to send invitation');
     } finally {
       setIsInviting(false);
     }

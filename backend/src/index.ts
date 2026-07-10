@@ -18,6 +18,10 @@ if (process.env.NODE_ENV === 'production' && !process.env.CLIENT_URL) {
   console.warn('Warning: CLIENT_URL is not set. Set it to your Vercel frontend URL for CORS.');
 }
 
+if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+  console.warn('Warning: EMAIL_USER / EMAIL_PASS not set. OTP emails will fail.');
+}
+
 const server = http.createServer(app);
 
 // Initialize Socket.io

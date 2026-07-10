@@ -32,7 +32,11 @@ export default function RegisterPage() {
       toast.success('OTP sent to your email!');
       setStep(2);
     } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Failed to register');
+      if (error.code === 'ECONNABORTED') {
+        toast.error('Server is waking up or email is slow. Wait 30s and try again.');
+      } else {
+        toast.error(error.response?.data?.message || 'Failed to register');
+      }
     } finally {
       setIsLoading(false);
     }

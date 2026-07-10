@@ -54,8 +54,9 @@ export const registerUser = async (req: Request, res: Response, next: NextFuncti
         });
         res.status(200).json({ message: 'OTP sent to email', email: user.email });
       } catch (err) {
+        console.error('Registration email failed:', err);
         res.status(500);
-        throw new Error('Email could not be sent. Please try again.');
+        throw new Error('Email could not be sent. Check Gmail App Password on Render or try again.');
       }
     } else {
       res.status(400);

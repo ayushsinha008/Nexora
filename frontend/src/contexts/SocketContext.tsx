@@ -11,6 +11,14 @@ interface SocketContextType {
 
 const SocketContext = createContext<SocketContextType | undefined>(undefined);
 
+function getSocketUrl(): string {
+  const raw =
+    process.env.NEXT_PUBLIC_SOCKET_URL ||
+    process.env.NEXT_PUBLIC_API_URL?.replace(/\/api\/?$/, '') ||
+    'http://localhost:5000';
+  return raw.replace(/\/api\/?$/, '').replace(/\/$/, '');
+}
+
 export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
   const { token, user } = useAuth();
   const [socket, setSocket] = useState<Socket | null>(null);
@@ -26,18 +34,31 @@ export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
       return;
     }
 
-    const socketInstance = io(process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:5000', {
+    const socketUrl = getSocketUrl();
+    const socketInstance = io(socketUrl, {
       auth: { token },
       withCredentials: true,
+      transports: ['polling', 'websocket'],
+      reconnection: true,
+      reconnectionAttempts: 15,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
+      timeout: 60000,
+      path: '/socket.io',
     });
 
     socketInstance.on('connect', () => {
-      console.log('Connected to socket server');
+      console.log('Connected to socket server', socketUrl);
       setConnected(true);
     });
 
     socketInstance.on('disconnect', () => {
       console.log('Disconnected from socket server');
+      setConnected(false);
+    });
+
+    socketInstance.on('connect_error', (err) => {
+      console.error('Socket connection error:', err.message);
       setConnected(false);
     });
 

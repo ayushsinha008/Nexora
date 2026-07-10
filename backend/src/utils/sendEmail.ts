@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import type SMTPTransport from 'nodemailer/lib/smtp-transport';
 
 const EMAIL_TIMEOUT_MS = 15000;
 
@@ -17,7 +18,7 @@ const sendEmail = async (options: { email: string; subject: string; message: str
     throw new Error('Email service is not configured on the server (EMAIL_USER / EMAIL_PASS).');
   }
 
-  const transporter = nodemailer.createTransport({
+  const smtpOptions: SMTPTransport.Options = {
     host: 'smtp.gmail.com',
     port: 465,
     secure: true,
@@ -25,9 +26,10 @@ const sendEmail = async (options: { email: string; subject: string; message: str
     connectionTimeout: EMAIL_TIMEOUT_MS,
     greetingTimeout: EMAIL_TIMEOUT_MS,
     socketTimeout: EMAIL_TIMEOUT_MS,
-    pool: false,
     tls: { minVersion: 'TLSv1.2' },
-  });
+  };
+
+  const transporter = nodemailer.createTransport(smtpOptions);
 
   const mailOptions = {
     from: `Nexora <${user}>`,

@@ -46,6 +46,14 @@ export const registerUser = async (req: Request, res: Response, next: NextFuncti
     }
 
     if (user) {
+      if (process.env.OTP_FALLBACK === 'true') {
+        return res.status(200).json({
+          message: 'OTP generated (demo mode)',
+          email: user.email,
+          otp,
+        });
+      }
+
       try {
         await sendEmail({
           email: user.email,
@@ -55,13 +63,6 @@ export const registerUser = async (req: Request, res: Response, next: NextFuncti
         res.status(200).json({ message: 'OTP sent to email', email: user.email });
       } catch (err) {
         console.error('Registration email failed:', err);
-        if (process.env.OTP_FALLBACK === 'true') {
-          return res.status(200).json({
-            message: 'OTP generated (email unavailable on server)',
-            email: user.email,
-            otp,
-          });
-        }
         res.status(500);
         throw new Error('Email could not be sent. Add RESEND_API_KEY on Render or set OTP_FALLBACK=true for demo.');
       }

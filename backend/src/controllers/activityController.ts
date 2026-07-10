@@ -18,7 +18,7 @@ export const getWorkspaceActivity = async (req: AuthRequest, res: Response, next
         }
 
         const activities = await Activity.find({ workspace: workspaceId })
-            .populate('actor', 'name email')
+            .populate('actor', 'name email avatar')
             .sort({ createdAt: -1 })
             .limit(50); // Limit to last 50 activities for performance
 

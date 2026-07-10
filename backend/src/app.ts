@@ -51,6 +51,8 @@ app.use('/api/attachments', attachmentRoutes);
 app.use('/api/messenger', messengerRoutes);
 app.use('/api/events', eventRoutes);
 app.use('/api/invitations', invitationRoutes);
+import uploadRoutes from './routes/uploadRoutes';
+app.use('/api/upload', uploadRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

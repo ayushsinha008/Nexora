@@ -9,6 +9,6 @@ const router = express.Router();
 
 router.route('/').post(protect, requireWorkspaceRole([Role.OWNER, Role.ADMIN, Role.MEMBER]), createTask);
 router.route('/workspace/:workspaceId').get(protect, requireWorkspaceRole([Role.OWNER, Role.ADMIN, Role.MEMBER, Role.VIEWER]), getTasks);
-router.route('/:id').put(protect, requireEntityRole(Task, [Role.OWNER, Role.ADMIN, Role.MEMBER]), updateTask).delete(protect, requireEntityRole(Task, [Role.OWNER, Role.ADMIN]), deleteTask);
+router.route('/:id').put(protect, requireEntityRole(Task, [Role.OWNER, Role.ADMIN, Role.MEMBER]), updateTask).delete(protect, requireEntityRole(Task, [Role.OWNER, Role.ADMIN, Role.MEMBER]), deleteTask);
 
 export default router;

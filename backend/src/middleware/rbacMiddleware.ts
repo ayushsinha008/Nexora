@@ -1,7 +1,5 @@
 import { Response, NextFunction } from 'express';
 import Workspace, { Role } from '../models/Workspace';
-import Task from '../models/Task';
-import Document from '../models/Document';
 import { AuthRequest } from './authMiddleware';
 
 export const requireWorkspaceRole = (allowedRoles: Role[]) => {
@@ -42,28 +40,33 @@ export const requireEntityRole = (entityModel: any, allowedRoles: Role[], idPara
   };
 };
 
-const checkRole = async (workspaceId: string, userId: string, allowedRoles: Role[], req: AuthRequest, res: Response, next: NextFunction) => {
+const checkRole = async (
+  workspaceId: string,
+  userId: string,
+  allowedRoles: Role[],
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+) => {
   const workspace = await Workspace.findById(workspaceId);
+
   if (!workspace) {
     res.status(404);
     throw new Error('Workspace not found');
   }
 
-  const member = workspace.members.find(m => m.user.toString() === userId.toString());
+  const member = workspace.members.find((m) => m.user.toString() === userId.toString());
+
   if (!member) {
     res.status(403);
-    throw new Error('Not a member of this workspace');
+    throw new Error('You are not a member of this workspace');
   }
 
-  console.log(`[RBAC] Checking role for user ${userId} in workspace ${workspaceId}. Member role: ${member.role}. Allowed: ${allowedRoles}`);
-
-  if (!allowedRoles.includes(member.role as Role)) {
-    console.log(`RBAC BLOCKED: User ${userId} has role ${member.role}, allowed: ${allowedRoles}`);
+  if (!allowedRoles.includes(member.role)) {
     res.status(403);
-    throw new Error(`Requires one of roles: ${allowedRoles.join(', ')}`);
+    throw new Error('You do not have permission to perform this action');
   }
-  
-  console.log(`RBAC PASSED: User ${userId} has role ${member.role}`);
+
   req.workspaceRole = member.role;
   next();
 };

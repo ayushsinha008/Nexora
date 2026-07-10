@@ -178,7 +178,7 @@ export const getDocumentVersions = async (req: AuthRequest, res: Response, next:
         }
 
         const versions = await DocumentVersion.find({ document: document._id })
-            .populate('createdBy', 'name email')
+            .populate('createdBy', 'name email avatar')
             .sort({ version: -1 });
 
         res.json(versions);

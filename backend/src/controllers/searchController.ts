@@ -37,7 +37,7 @@ export const globalSearch = async (req: AuthRequest, res: Response) => {
 
         // Members: users who are in any of the same workspaces
         // We'll find all members in the user's workspaces
-        const workspaceMembers = await Workspace.find({ 'members.user': userId }).select('members.user').populate('members.user', '_id name email');
+        const workspaceMembers = await Workspace.find({ 'members.user': userId }).select('members.user').populate('members.user', '_id name email avatar');
         
         const memberMap = new Map();
         workspaceMembers.forEach(ws => {

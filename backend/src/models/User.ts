@@ -4,6 +4,11 @@ export interface IUser extends Document {
   name: string;
   email: string;
   password?: string;
+  avatar?: string;
+  isVerified: boolean;
+  otp?: string;
+  otpExpiry?: Date;
+  otpAttempts?: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -22,6 +27,23 @@ const userSchema = new Schema<IUser>(
     password: {
       type: String,
       required: true,
+    },
+    avatar: {
+      type: String,
+    },
+    isVerified: {
+      type: Boolean,
+      default: false,
+    },
+    otp: {
+      type: String,
+    },
+    otpExpiry: {
+      type: Date,
+    },
+    otpAttempts: {
+      type: Number,
+      default: 0,
     },
   },
   {

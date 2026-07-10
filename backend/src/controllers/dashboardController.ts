@@ -43,9 +43,9 @@ export const getHomeDashboard = async (req: AuthRequest, res: Response) => {
             recentDocuments,
             workspaces: workspaces.slice(0, 5) // Recent 5 workspaces
         });
-    } catch (error) {
+    } catch (error: any) {
         console.error('Home Dashboard Error:', error);
-        res.status(500).json({ message: 'Server error fetching home dashboard' });
+        res.status(500).json({ message: 'Server error fetching home dashboard', error: error.message, stack: error.stack });
     }
 };
 

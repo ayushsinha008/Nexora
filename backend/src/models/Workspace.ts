@@ -16,6 +16,7 @@ export interface IWorkspace extends Document {
   name: string;
   owner: mongoose.Types.ObjectId;
   members: IWorkspaceMember[];
+  inviteCode?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -37,6 +38,11 @@ const workspaceSchema = new Schema<IWorkspace>(
       required: true,
     },
     members: [workspaceMemberSchema],
+    inviteCode: {
+      type: String,
+      unique: true,
+      sparse: true,
+    },
   },
   {
     timestamps: true,

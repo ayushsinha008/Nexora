@@ -3,6 +3,7 @@ import WorkspaceInvitation, { InvitationStatus } from '../models/WorkspaceInvita
 import Workspace, { Role } from '../models/Workspace';
 import User from '../models/User';
 import Activity from '../models/Activity';
+import Conversation from '../models/Conversation';
 import { AuthRequest } from '../middleware/authMiddleware';
 import { createNotification } from '../services/notificationService';
 
@@ -97,7 +98,7 @@ export const getMyInvitations = async (req: AuthRequest, res: Response, next: Ne
       status: InvitationStatus.PENDING,
     })
       .populate('workspace', 'name')
-      .populate('invitedBy', 'name email');
+      .populate('invitedBy', 'name email avatar');
 
     res.json(invitations);
   } catch (error) {
@@ -129,26 +130,43 @@ export const acceptInvitation = async (req: AuthRequest, res: Response, next: Ne
     if (!workspace.members.some(m => m.user.toString() === req.user._id.toString())) {
       workspace.members.push({ user: req.user._id as any, role: invitation.role });
       await workspace.save();
+
+      // Sync user to the default project conversations
+      const projectConversations = await Conversation.find({ workspace: workspace._id, type: 'project' });
+      for (const conv of projectConversations) {
+        if (!conv.participants.includes(req.user._id as any)) {
+          conv.participants.push(req.user._id as any);
+          await conv.save();
+        }
+      }
     }
 
     invitation.status = InvitationStatus.ACCEPTED;
     invitation.respondedAt = new Date();
     await invitation.save();
 
-    await Activity.create({
-      actor: req.user._id,
-      action: 'joined project',
-      target: workspace.name,
-      workspace: workspace._id,
-    });
+    try {
+      await Activity.create({
+        actor: req.user._id,
+        action: 'joined project',
+        target: workspace.name,
+        workspace: workspace._id,
+      });
+    } catch (err) {
+      console.error('Activity creation failed:', err);
+    }
 
-    await createNotification(
-      invitation.invitedBy.toString(),
-      'Invitation Accepted',
-      `${req.user.name} accepted your invitation to join ${workspace.name}`,
-      'workspace_invite_accepted',
-      workspace._id.toString()
-    );
+    try {
+      await createNotification(
+        invitation.invitedBy.toString(),
+        'Invitation Accepted',
+        `${req.user.name} accepted your invitation to join ${workspace.name}`,
+        'workspace_invite_accepted',
+        workspace._id.toString()
+      );
+    } catch (err) {
+      console.error('Notification creation failed:', err);
+    }
 
     res.json({ message: 'Invitation accepted', workspace });
   } catch (error) {

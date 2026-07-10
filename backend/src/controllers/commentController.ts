@@ -30,7 +30,7 @@ export const addComment = async (req: AuthRequest, res: Response, next: NextFunc
             createdBy: req.user._id,
         });
 
-        const populatedComment = await Comment.findById(comment._id).populate('createdBy', 'name email');
+        const populatedComment = await Comment.findById(comment._id).populate('createdBy', 'name email avatar');
 
         res.status(201).json(populatedComment);
     } catch (error) {
@@ -59,7 +59,7 @@ export const getComments = async (req: AuthRequest, res: Response, next: NextFun
         }
 
         const comments = await Comment.find({ task: taskId })
-            .populate('createdBy', 'name email')
+            .populate('createdBy', 'name email avatar')
             .sort({ createdAt: 1 });
 
         res.json(comments);

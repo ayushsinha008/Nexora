@@ -214,7 +214,7 @@ export default function DocumentEditorPage({ params }: { params: Promise<{ id: s
       </header>
       
       <div 
-        className="flex-1 overflow-auto p-8 prose prose-slate max-w-4xl mx-auto focus:outline-none"
+        className="flex-1 min-h-0 overflow-auto p-8 prose prose-slate max-w-4xl mx-auto focus:outline-none"
         onFocus={() => { isLocalUpdate.current = true; }}
         onClick={() => { isLocalUpdate.current = true; }}
         onInput={() => { isLocalUpdate.current = true; }}

@@ -51,50 +51,54 @@ export default function ActivityPage({ params }: { params: Promise<{ id: string 
   if (loading) return <div className="p-8">Loading activity...</div>;
 
   return (
-    <div className="p-6 md:p-8 max-w-4xl mx-auto space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Activity Feed</h1>
-        <p className="text-gray-500 mt-2">See what's happening in your workspace.</p>
+    <div className="p-6 md:p-12 max-w-[900px] mx-auto w-full">
+      <div className="mb-10">
+        <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight text-gray-900">Activity Feed</h1>
+        <p className="text-gray-500 font-medium mt-2 text-[15px]">See what's happening in your workspace in real-time.</p>
       </div>
 
-      <div className="space-y-6 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-slate-200 before:to-transparent">
+      <div className="relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px before:h-full before:w-0.5 before:bg-gradient-to-b before:from-blue-500/20 before:via-blue-500/20 before:to-transparent space-y-8 pb-12">
         {activities.length === 0 ? (
-           <div className="text-center p-12 text-gray-500 border rounded-xl border-dashed bg-slate-50/50">
-              <div className="mx-auto w-12 h-12 bg-white rounded-full flex items-center justify-center border shadow-sm mb-4">
-                <Activity className="h-5 w-5 text-gray-400" />
+           <div className="relative z-10 flex flex-col items-center justify-center p-12 text-gray-500 bg-white rounded-3xl border border-gray-100 shadow-sm ml-12">
+              <div className="w-16 h-16 bg-blue-50 rounded-2xl flex items-center justify-center mb-4 text-blue-500">
+                <Activity className="h-8 w-8" />
               </div>
-              <h3 className="text-lg font-semibold text-slate-700">No activity yet</h3>
-              <p className="text-sm">When things happen in this workspace, they'll show up here.</p>
+              <h3 className="text-[17px] font-bold text-gray-900 mb-1">No activity yet</h3>
+              <p className="text-[14px] font-medium text-center">When things happen in this workspace, they'll show up here.</p>
            </div>
         ) : (
           activities.map((activity, index) => (
-            <div key={activity._id} className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
+            <div key={activity._id} className="relative flex items-start gap-6 group">
               {/* Timeline dot */}
-              <div className="flex items-center justify-center w-10 h-10 rounded-full border border-white bg-slate-100 group-hover:bg-primary/10 group-hover:text-primary shadow shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 z-10 transition-colors">
-                 <Avatar className="h-8 w-8">
-                   <AvatarFallback className="text-xs font-medium">{activity.actor?.name?.charAt(0) || 'U'}</AvatarFallback>
-                 </Avatar>
+              <div className="relative z-10 flex items-center justify-center w-10 h-10 rounded-full border-4 border-[#F5F5F0] bg-white group-hover:border-blue-100 group-hover:bg-blue-50 transition-all duration-300 shadow-sm mt-1 shrink-0">
+                 {activity.actor?.avatar ? (
+                    <img src={activity.actor.avatar} className="w-full h-full rounded-full object-cover" alt={activity.actor?.name} />
+                 ) : (
+                    <span className="text-[14px] font-extrabold text-blue-600">{activity.actor?.name?.charAt(0).toUpperCase() || 'U'}</span>
+                 )}
               </div>
               
-              <Card className="w-[calc(100%-3rem)] md:w-[calc(50%-2.5rem)] hover:shadow-md transition-shadow">
-                <CardContent className="p-4">
-                  <div className="flex flex-col space-y-2">
-                    <div className="flex items-center justify-between">
-                       <span className="text-sm font-semibold text-slate-700">
-                          {activity.actor?.name || 'Unknown User'}
-                       </span>
-                       <span className="text-[10px] uppercase font-bold text-slate-400">
-                          {formatDistanceToNow(new Date(activity.createdAt), { addSuffix: true })}
-                       </span>
-                    </div>
-                    <p className="text-sm text-slate-600">
-                      {activity.action === 'created' ? 'Created a new' : activity.action === 'updated' ? 'Updated' : activity.action === 'deleted' ? 'Deleted' : activity.action}
-                      {' '}
-                      <span className="font-medium text-slate-900">{activity.target}</span>
-                    </p>
+              {/* Activity Card */}
+              <div className="flex-1 bg-white rounded-2xl p-5 shadow-[0_2px_10px_rgba(0,0,0,0.02)] border border-gray-100 group-hover:shadow-md group-hover:border-blue-200 transition-all duration-300 relative group-hover:-translate-y-0.5 cursor-default">
+                {/* Pointer Arrow */}
+                <div className="absolute top-5 -left-2 w-4 h-4 bg-white border-l border-b border-gray-100 group-hover:border-blue-200 rotate-45 transition-colors"></div>
+                
+                <div className="relative z-10">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+                     <span className="text-[15px] font-extrabold text-gray-900">
+                        {activity.actor?.name || 'Unknown User'}
+                     </span>
+                     <span className="text-[11px] uppercase font-bold text-gray-500 bg-gray-50 px-2.5 py-1 rounded-md shrink-0 border border-gray-100">
+                        {formatDistanceToNow(new Date(activity.createdAt), { addSuffix: true })}
+                     </span>
                   </div>
-                </CardContent>
-              </Card>
+                  <p className="text-[14px] text-gray-600 font-medium">
+                    {activity.action === 'created' ? 'Created a new' : activity.action === 'updated' ? 'Updated' : activity.action === 'deleted' ? 'Deleted' : activity.action}
+                    {' '}
+                    <span className="font-bold text-gray-900 px-1.5 py-0.5 bg-blue-50 text-blue-700 rounded-md ml-1">{activity.target}</span>
+                  </p>
+                </div>
+              </div>
             </div>
           ))
         )}

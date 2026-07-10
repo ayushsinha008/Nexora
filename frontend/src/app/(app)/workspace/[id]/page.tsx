@@ -2,9 +2,11 @@
 
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { FileText, Layout, Users, Activity, CheckSquare, Clock, ArrowRight } from 'lucide-react';
+import { FileText, Layout, Users, Activity, CheckSquare, Clock, ArrowRight, Copy } from 'lucide-react';
 import Link from 'next/link';
 import { use, useEffect, useState } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
+import { toast } from 'sonner';
 import api from '@/lib/axios';
 
 interface WorkspaceDashboardData {
@@ -22,9 +24,45 @@ interface WorkspaceDashboardData {
 export default function WorkspaceOverview({ params }: { params: Promise<{ id: string }> }) {
   const { activeWorkspace } = useWorkspace();
   const { id } = use(params);
-  
+
   const [data, setData] = useState<WorkspaceDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
+  const [isGeneratingCode, setIsGeneratingCode] = useState(false);
+
+  // We need to keep a local copy of workspace to update invite code without full reload
+  const [localWorkspace, setLocalWorkspace] = useState<any>(null);
+
+  useEffect(() => {
+    if (activeWorkspace) {
+      setLocalWorkspace(activeWorkspace);
+    }
+  }, [activeWorkspace]);
+
+  const canManage = localWorkspace?.members?.some(
+    (m: any) => m.user._id === user?._id && (m.role === 'OWNER' || m.role === 'ADMIN')
+  );
+
+  const handleRegenerateCode = async () => {
+    if (!canManage) return;
+    setIsGeneratingCode(true);
+    try {
+      const res = await api.post(`/workspaces/${id}/invite-code`);
+      setLocalWorkspace(prev => prev ? { ...prev, inviteCode: res.data.inviteCode } : null);
+      toast.success('Invite code regenerated');
+    } catch (error) {
+      toast.error('Failed to regenerate invite code');
+    } finally {
+      setIsGeneratingCode(false);
+    }
+  };
+
+  const handleCopyCode = () => {
+    if (localWorkspace?.inviteCode) {
+      navigator.clipboard.writeText(localWorkspace.inviteCode);
+      toast.success('Invite code copied to clipboard!');
+    }
+  };
 
   useEffect(() => {
     const fetchDashboard = async () => {
@@ -55,9 +93,40 @@ export default function WorkspaceOverview({ params }: { params: Promise<{ id: st
 
   return (
     <div className="p-6 md:p-8 max-w-6xl mx-auto space-y-8 animate-in fade-in duration-500">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Project Overview</h1>
-        <p className="text-muted-foreground mt-2">Welcome to {activeWorkspace.name}. Here's what's happening.</p>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Project Overview</h1>
+          <p className="text-muted-foreground mt-2">Welcome to {localWorkspace?.name}. Here's what's happening.</p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {localWorkspace?.inviteCode ? (
+            <div className="flex items-center gap-3 bg-[#e8f0fe] text-[#1967d2] px-4 py-2.5 rounded-xl border border-[#cce0ff]">
+              <span className="material-symbols-outlined text-[20px]">vpn_key</span>
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider opacity-80 leading-tight">Project Invite Code</p>
+                <p className="font-mono text-base font-bold tracking-widest leading-tight">{localWorkspace.inviteCode}</p>
+              </div>
+              <button 
+                onClick={handleCopyCode} 
+                className="ml-2 p-1.5 hover:bg-[#d2e3fc] rounded-lg transition-colors"
+                title="Copy Invite Code"
+              >
+                <Copy className="w-4 h-4" />
+              </button>
+            </div>
+          ) : canManage ? (
+            <button onClick={handleRegenerateCode} disabled={isGeneratingCode} className="flex items-center gap-2 bg-[#e8f0fe] text-[#1967d2] px-4 py-2.5 rounded-xl border border-[#cce0ff] font-medium hover:bg-[#d2e3fc] transition-colors text-sm">
+              <span className="material-symbols-outlined text-[18px]">vpn_key</span>
+              {isGeneratingCode ? 'Generating...' : 'Generate Invite Code'}
+            </button>
+          ) : (
+            <div className="flex items-center gap-2 bg-slate-100 text-slate-500 px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium">
+              <span className="material-symbols-outlined text-[18px]">vpn_key</span>
+              Invite Code Not Generated
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -123,17 +192,16 @@ export default function WorkspaceOverview({ params }: { params: Promise<{ id: st
             {data?.recentTasks && data.recentTasks.length > 0 ? (
               <div className="space-y-4">
                 {data.recentTasks.map(task => (
-                  <Link 
-                    key={task._id} 
+                  <Link
+                    key={task._id}
                     href={`/workspace/${id}/board?task=${task._id}`}
                     className="flex items-center justify-between p-3 rounded-lg border hover:bg-slate-50 transition-colors"
                   >
                     <div className="flex items-center gap-3">
-                      <div className={`w-2 h-2 rounded-full ${
-                        task.status === 'DONE' ? 'bg-status-success' : 
-                        task.status === 'IN_PROGRESS' ? 'bg-primary' : 
-                        task.status === 'IN_REVIEW' ? 'bg-status-review' : 'bg-status-warning'
-                      }`} />
+                      <div className={`w-2 h-2 rounded-full ${task.status === 'DONE' ? 'bg-status-success' :
+                        task.status === 'IN_PROGRESS' ? 'bg-primary' :
+                          task.status === 'IN_REVIEW' ? 'bg-status-review' : 'bg-status-warning'
+                        }`} />
                       <span className="font-medium text-sm">{task.title}</span>
                     </div>
                     <ArrowRight className="h-4 w-4 text-muted-foreground" />
@@ -145,7 +213,7 @@ export default function WorkspaceOverview({ params }: { params: Promise<{ id: st
             )}
           </CardContent>
         </Card>
-        
+
         <Card className="bg-card">
           <CardHeader>
             <CardTitle>Recent Documents</CardTitle>
@@ -155,8 +223,8 @@ export default function WorkspaceOverview({ params }: { params: Promise<{ id: st
             {data?.recentDocuments && data.recentDocuments.length > 0 ? (
               <div className="space-y-4">
                 {data.recentDocuments.map(doc => (
-                  <Link 
-                    key={doc._id} 
+                  <Link
+                    key={doc._id}
                     href={`/workspace/${id}/documents/${doc._id}`}
                     className="flex items-center justify-between p-3 rounded-lg border hover:bg-slate-50 transition-colors"
                   >

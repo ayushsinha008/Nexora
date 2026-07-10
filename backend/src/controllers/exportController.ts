@@ -20,13 +20,17 @@ export const exportTasks = async (req: AuthRequest, res: Response, next: NextFun
         }
 
         const tasks = await Task.find({ workspace: workspaceId })
-            .populate('assignee', 'name email')
-            .populate('createdBy', 'name email');
+            .populate('assignee', 'name email avatar')
+            .populate('createdBy', 'name email avatar');
 
         if (format === 'csv') {
             const header = 'ID,Title,Description,Status,Priority,Assignee,Created By,Created At\n';
+            const escapeCSV = (str: any) => {
+                if (str === null || str === undefined) return '';
+                return String(str).replace(/"/g, '""');
+            };
             const rows = tasks.map(t => {
-                return `"${t._id}","${t.title}","${t.description || ''}","${t.status}","${t.priority}","${(t.assignee as any)?.email || ''}","${(t.createdBy as any)?.email || ''}","${t.createdAt}"`;
+                return `"${escapeCSV(t._id)}","${escapeCSV(t.title)}","${escapeCSV(t.description)}","${escapeCSV(t.status)}","${escapeCSV(t.priority)}","${escapeCSV((t.assignee as any)?.email)}","${escapeCSV((t.createdBy as any)?.email)}","${escapeCSV(t.createdAt)}"`;
             });
             const csv = header + rows.join('\n');
             

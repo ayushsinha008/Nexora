@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { use, useEffect, useState, Suspense } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
 import api from '@/lib/axios';
 import { useSocket } from '@/contexts/SocketContext';
 import { Button } from '@/components/ui/button';
@@ -11,15 +12,17 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
-import { use } from 'react';
 import { TaskDetailDialog } from '@/components/TaskDetailDialog';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 
 const COLUMNS = ['TODO', 'IN_PROGRESS', 'REVIEW', 'DONE'];
 const PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'URGENT'];
 
-export default function BoardPage({ params }: { params: Promise<{ id: string }> }) {
+function BoardPageContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const taskIdFromUrl = searchParams.get('task');
   const [tasks, setTasks] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const { socket, connected } = useSocket();
@@ -35,10 +38,25 @@ export default function BoardPage({ params }: { params: Promise<{ id: string }> 
     try {
       const res = await api.get(`/tasks/workspace/${id}`);
       setTasks(res.data);
-    } catch (error) {
+    } catch {
       toast.error('Failed to load tasks');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const openTaskById = async (taskId: string) => {
+    const fromList = tasks.find((t) => String(t._id) === taskId);
+    if (fromList) {
+      setSelectedTask(fromList);
+      return;
+    }
+    try {
+      const res = await api.get(`/tasks/${taskId}`);
+      setSelectedTask(res.data);
+    } catch {
+      toast.error('Task not found');
+      router.replace(`/workspace/${id}/board`);
     }
   };
 
@@ -47,8 +65,13 @@ export default function BoardPage({ params }: { params: Promise<{ id: string }> 
   }, [id]);
 
   useEffect(() => {
+    if (!taskIdFromUrl || loading) return;
+    openTaskById(taskIdFromUrl);
+  }, [taskIdFromUrl, loading, tasks]);
+
+  useEffect(() => {
     if (selectedTask) {
-      const updatedTask = tasks.find(t => t._id === selectedTask._id);
+      const updatedTask = tasks.find((t) => String(t._id) === String(selectedTask._id));
       if (updatedTask) {
         setSelectedTask(updatedTask);
       }
@@ -68,7 +91,7 @@ export default function BoardPage({ params }: { params: Promise<{ id: string }> 
       });
       socket.on('task:deleted', (data) => {
         setTasks((prev) => prev.filter(t => t._id !== data.taskId));
-        setSelectedTask((current) => (current?._id === data.taskId ? null : current));
+        setSelectedTask((current: any) => (current?._id === data.taskId ? null : current));
       });
 
       return () => {
@@ -91,7 +114,7 @@ export default function BoardPage({ params }: { params: Promise<{ id: string }> 
       toast.success('Task created');
       setIsCreateOpen(false);
       setNewTask({ title: '', description: '', priority: 'MEDIUM', status: 'TODO' });
-    } catch (error) {
+    } catch {
       toast.error('Failed to create task');
     } finally {
       setIsCreating(false);
@@ -112,7 +135,6 @@ export default function BoardPage({ params }: { params: Promise<{ id: string }> 
     const task = tasks.find(t => t._id === taskId);
     if (!task || task.status === status) return;
 
-    // Optimistic UI update
     setTasks((prev) => prev.map(t => t._id === taskId ? { ...t, status } : t));
     
     if (socket && connected) {
@@ -121,7 +143,7 @@ export default function BoardPage({ params }: { params: Promise<{ id: string }> 
 
     try {
       await api.put(`/tasks/${taskId}`, { status });
-    } catch (error) {
+    } catch {
       fetchTasks();
       toast.error('Failed to move task');
     }
@@ -137,9 +159,16 @@ export default function BoardPage({ params }: { params: Promise<{ id: string }> 
           document.body.appendChild(link);
           link.click();
           link.remove();
-      } catch(e) {
+      } catch {
           toast.error('Failed to export tasks');
       }
+  };
+
+  const handleCloseTask = () => {
+    setSelectedTask(null);
+    if (taskIdFromUrl) {
+      router.replace(`/workspace/${id}/board`);
+    }
   };
 
   const getPriorityColors = (priority: string) => {
@@ -149,17 +178,6 @@ export default function BoardPage({ params }: { params: Promise<{ id: string }> 
       case "LOW": return "bg-gray-100 text-gray-800";
       case "MEDIUM":
       default: return "bg-blue-50 text-blue-600";
-    }
-  };
-  
-  const getBorderColor = (priority: string, column: string) => {
-    if (column === "DONE") return "border-error-container";
-    switch (priority) {
-      case "LOW": return "border-error-container";
-      case "MEDIUM": return "border-secondary-container";
-      case "HIGH": return "border-orange-300";
-      case "URGENT": return "border-red-500";
-      default: return "border-[#C8E6C9]";
     }
   };
 
@@ -189,15 +207,15 @@ export default function BoardPage({ params }: { params: Promise<{ id: string }> 
     return (
       <div 
         key={columnId}
-        className={`flex-1 min-w-[220px] max-w-[400px] flex flex-col gap-4 ${isCompleted ? 'opacity-80' : ''}`}
+        className={`flex flex-col gap-4 min-w-0 ${isCompleted ? 'opacity-80' : ''}`}
         onDrop={(e) => handleDrop(e, columnId)}
         onDragOver={handleDragOver}
       >
         <div className="flex items-center justify-between mb-2">
-          <h3 className="font-bold text-[#0F172A] flex items-center gap-2" style={{ fontSize: "16px" }}>
+          <h3 className="font-bold text-foreground flex items-center gap-2 text-base">
             <span className={`w-2.5 h-2.5 rounded-full ${getColumnDotColor(columnId)}`}></span>
             {getColumnTitle(columnId)}
-            <span className="text-[#64748B] font-medium text-sm ml-1">({columnTasks.length})</span>
+            <span className="text-muted-foreground font-medium text-sm ml-1">({columnTasks.length})</span>
           </h3>
         </div>
         
@@ -207,33 +225,33 @@ export default function BoardPage({ params }: { params: Promise<{ id: string }> 
             draggable
             onDragStart={(e) => handleDragStart(e, task._id)}
             onClick={() => setSelectedTask(task)}
-            className={`bg-white rounded-2xl p-5 shadow-sm hover:shadow-md border border-gray-100 hover:-translate-y-0.5 transition-all cursor-grab active:cursor-grabbing group`}
+            className="nexora-card p-5 cursor-grab active:cursor-grabbing group"
           >
             <div className="flex justify-between items-start mb-3">
               <div className="flex -space-x-2">
-                <div className="w-7 h-7 rounded-full border-2 border-white bg-[#0256D5] text-white flex items-center justify-center text-[11px] font-bold z-30 shadow-sm">
+                <div className="w-7 h-7 rounded-full border-2 border-card bg-accent text-accent-foreground flex items-center justify-center text-[11px] font-bold z-30 shadow-sm">
                   {user?.name.charAt(0).toUpperCase()}
                 </div>
               </div>
-              <button className="text-[#94A3B8] hover:text-[#0F172A] opacity-0 group-hover:opacity-100 transition-opacity"><span className="material-symbols-outlined text-[18px]">more_horiz</span></button>
+              <button className="text-muted-foreground hover:text-foreground opacity-0 group-hover:opacity-100 transition-opacity"><span className="material-symbols-outlined text-[18px]">more_horiz</span></button>
             </div>
             
-            <h4 className={`font-bold text-[15px] text-[#0F172A] mb-3 line-clamp-2 ${isCompleted ? 'line-through text-[#64748B]' : ''}`}>
+            <h4 className={`font-bold text-[15px] text-foreground mb-3 line-clamp-2 ${isCompleted ? 'line-through text-muted-foreground' : ''}`}>
               {task.title} 
             </h4>
             
-            <div className="flex items-center justify-between text-[#64748B] mt-4">
+            <div className="flex items-center justify-between text-muted-foreground mt-4">
               <div className="flex items-center gap-2">
                 <span className={`${getPriorityColors(task.priority)} px-2 py-0.5 rounded-md text-[10px] font-bold no-underline inline-block`}>
                   {task.priority}
                 </span>
               </div>
               <div className="flex items-center gap-3">
-                <div className="flex items-center gap-1 text-[12px] font-medium hover:text-[#0256D5] transition-colors">
+                <div className="flex items-center gap-1 text-[12px] font-medium hover:text-accent transition-colors">
                   <span className="material-symbols-outlined text-[14px]">chat_bubble</span>
                   0
                 </div>
-                <div className="flex items-center gap-1 text-[12px] font-medium text-[#22C55E]">
+                <div className="flex items-center gap-1 text-[12px] font-medium text-accent">
                   <span className="material-symbols-outlined text-[14px]">schedule</span>
                   Active
                 </div>
@@ -248,22 +266,20 @@ export default function BoardPage({ params }: { params: Promise<{ id: string }> 
   if (loading) return <div className="p-8">Loading board...</div>;
 
   return (
-    <div className="font-sans flex flex-col h-full bg-gradient-to-br from-[#EAF2FE] to-[#DCE8FC] w-full">
-      
-      {/* Board Canvas */}
-      <div className="flex-1 min-h-0 overflow-x-auto overflow-y-auto p-6 md:p-8 w-full">
+    <div className="font-sans flex flex-col h-full bg-gradient-to-br from-nexora-green-light to-background dark:from-background dark:to-card w-full">
+      <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 md:p-8 w-full">
         <div className="max-w-[1440px] mx-auto">
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-4">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-6 md:mb-8 gap-4">
             <div>
-              <h2 className="text-[32px] md:text-[40px] font-bold text-[#0F172A] leading-tight tracking-tight mb-2">Project Board</h2>
-              <p className="text-[#64748B] text-[15px] font-medium max-w-2xl">Manage tasks for <strong>{activeWorkspace?.name || 'this project'}</strong>. Drag and drop to update status.</p>
+              <h2 className="text-2xl sm:text-[32px] md:text-[40px] font-bold text-foreground leading-tight tracking-tight mb-2">Project Board</h2>
+              <p className="text-muted-foreground text-[15px] font-medium max-w-2xl">Manage tasks for <strong className="text-foreground">{activeWorkspace?.name || 'this project'}</strong>. Drag and drop to update status.</p>
             </div>
-            <div className="flex items-center gap-4">
-              <button onClick={handleExport} className="w-11 h-11 rounded-xl bg-white border border-gray-200 flex items-center justify-center text-[#64748B] hover:text-[#0F172A] hover:bg-gray-50 transition-colors shadow-sm" title="Export Tasks">
+            <div className="flex items-center gap-3 sm:gap-4">
+              <button onClick={handleExport} className="w-11 h-11 rounded-xl bg-card border border-border flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shadow-sm" title="Export Tasks">
                 <span className="material-symbols-outlined text-[20px]">download</span>
               </button>
               <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-                <DialogTrigger className="bg-[#0256D5] text-white px-5 py-2.5 rounded-xl text-[14px] font-bold flex items-center gap-2 hover:bg-[#024CBF] transition-colors shadow-sm">
+                <DialogTrigger className="bg-accent text-accent-foreground px-5 py-2.5 rounded-xl text-[14px] font-bold flex items-center gap-2 hover:opacity-90 transition-colors shadow-sm">
                   <span className="material-symbols-outlined text-[18px]">add</span>
                   Add Task
                 </DialogTrigger>
@@ -324,28 +340,35 @@ export default function BoardPage({ params }: { params: Promise<{ id: string }> 
               </DialogContent>
             </Dialog>
           </div>
-          </div>
         </div>
         
-        {/* Kanban Columns */}
-        <div className="flex gap-4 md:gap-6 w-full pb-8 max-w-[1440px] mx-auto">
-          {COLUMNS.map(col => renderColumn(col, col === 'DONE'))}
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 md:gap-6 pb-8">
+            {COLUMNS.map(col => renderColumn(col, col === 'DONE'))}
+          </div>
         </div>
       </div>
 
       <TaskDetailDialog
         task={selectedTask}
         isOpen={!!selectedTask}
-        onClose={() => setSelectedTask(null)}
+        onClose={handleCloseTask}
         workspaceId={id}
         onUpdateTask={(updatedTask) => {
           setTasks((prev) => prev.map(t => t._id === updatedTask._id ? updatedTask : t));
         }}
         onDeleteTask={(taskId) => {
           setTasks((prev) => prev.filter(t => t._id !== taskId));
-          setSelectedTask(null);
+          handleCloseTask();
         }}
       />
     </div>
+  );
+}
+
+export default function BoardPage({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <Suspense fallback={<div className="p-8">Loading board...</div>}>
+      <BoardPageContent params={params} />
+    </Suspense>
   );
 }

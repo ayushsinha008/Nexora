@@ -23,3 +23,12 @@ export const otpLimiter = rateLimit({
   legacyHeaders: false,
   message: { message: 'Too many OTP requests. Please try again in 15 minutes.' },
 });
+
+export const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many requests. Please slow down.' },
+  skip: (req) => req.path === '/api/health',
+});

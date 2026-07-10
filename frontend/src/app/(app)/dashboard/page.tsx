@@ -9,12 +9,16 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { LogOut, ArrowRight, Mail, PlusCircle, Building2, Link2, Check, X } from 'lucide-react';
+import { LogOut, ArrowRight, Mail, PlusCircle, Building2, Link2, Check, X, Activity, CheckCircle2, AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
 
 interface DashboardStats {
   workspaces: any[];
-  // Other stats removed from UI but still returned by API
+  pulse?: {
+    completedToday: number;
+    overdue: number;
+    activeProjects: number;
+  };
 }
 
 export default function DashboardPage() {
@@ -28,6 +32,12 @@ export default function DashboardPage() {
   
   const [inviteCodeInput, setInviteCodeInput] = useState('');
   const [isJoining, setIsJoining] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const joinCode = params.get('join');
+    if (joinCode) setInviteCodeInput(joinCode.toUpperCase());
+  }, []);
 
   const [data, setData] = useState<DashboardStats | null>(null);
   const [invitations, setInvitations] = useState<any[]>([]);
@@ -149,11 +159,11 @@ export default function DashboardPage() {
   const getWorkspaceInitials = (name: string) => name.split(' ').map(n => n[0]).join('').toLowerCase().substring(0, 2);
 
   return (
-    <div className="flex-1 flex flex-col bg-gradient-to-br from-[#EAF2FE] to-[#DCE8FC] w-full h-full overflow-y-auto px-6 py-12 md:px-12 md:py-20 font-sans">
+    <div className="flex-1 flex flex-col bg-gradient-to-br from-nexora-green-light to-background dark:from-background dark:to-card w-full h-full overflow-y-auto px-4 sm:px-6 py-8 sm:py-12 md:px-12 md:py-20 font-sans animate-fade-in">
       <div className="max-w-[1000px] w-full mx-auto">
         
         {/* Header Section */}
-        <div className="flex justify-between items-start mb-12">
+        <div className="flex flex-col sm:flex-row justify-between items-start gap-4 mb-8 sm:mb-12 animate-slide-up">
           <div className="flex items-center gap-6">
             <div className="relative">
               {user.avatar ? (
@@ -186,11 +196,43 @@ export default function DashboardPage() {
           </button>
         </div>
 
+        {data.pulse && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8 nexora-card p-5">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center">
+                <CheckCircle2 className="w-5 h-5 text-accent" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-foreground">{data.pulse.completedToday}</p>
+                <p className="text-xs text-muted-foreground">Tasks done today</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-destructive/10 flex items-center justify-center">
+                <AlertTriangle className="w-5 h-5 text-destructive" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-foreground">{data.pulse.overdue}</p>
+                <p className="text-xs text-muted-foreground">Overdue tasks</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center">
+                <Activity className="w-5 h-5 text-blue-500" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-foreground">{data.pulse.activeProjects}</p>
+                <p className="text-xs text-muted-foreground">Active projects</p>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Main Grid */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
           
           {/* Your Teams (Left Column - takes 7 columns) */}
-          <div className="md:col-span-7 bg-[#FCFBFA] rounded-[32px] p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative overflow-hidden">
+          <div className="md:col-span-7 nexora-card p-6 sm:p-8 relative overflow-hidden">
             {/* Decorative background shape */}
             <div className="absolute top-0 right-0 w-64 h-64 bg-blue-50/50 rounded-full -translate-y-1/2 translate-x-1/3"></div>
 
@@ -215,7 +257,7 @@ export default function DashboardPage() {
                   <Link 
                     key={ws._id}
                     href={`/workspace/${ws._id}`}
-                    className="flex items-center justify-between p-5 bg-white rounded-2xl border border-gray-100 hover:border-gray-300 hover:shadow-md transition-all group cursor-pointer"
+                    className="flex items-center justify-between p-4 sm:p-5 bg-card rounded-2xl border border-border hover:border-accent/40 transition-all duration-300 group cursor-pointer animate-slide-up"
                   >
                     <div className="flex items-center gap-4">
                       <div className="w-12 h-12 rounded-xl bg-[#1E293B] text-white flex items-center justify-center font-bold text-lg">
@@ -236,7 +278,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Pending Invites (Right Column - takes 5 columns) */}
-          <div className="md:col-span-5 bg-[#F8F9FB] rounded-[32px] p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white flex flex-col">
+          <div className="md:col-span-5 nexora-card p-6 sm:p-8 flex flex-col">
             <h2 className="text-[19px] font-bold text-[#475569] flex items-center gap-2 mb-8">
               <Mail className="w-5 h-5" />
               Pending Invites

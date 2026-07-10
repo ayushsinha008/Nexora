@@ -3,9 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/axios';
-import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { Button } from '@/components/ui/button';
-import { Card, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -26,7 +24,7 @@ export default function DocumentsPage({ params }: { params: Promise<{ id: string
     try {
       const res = await api.get(`/documents/workspace/${id}`);
       setDocuments(res.data);
-    } catch (error) {
+    } catch {
       toast.error('Failed to load documents');
     } finally {
       setLoading(false);
@@ -60,32 +58,29 @@ export default function DocumentsPage({ params }: { params: Promise<{ id: string
     if (!confirm('Are you sure you want to delete this document?')) return;
     try {
       await api.delete(`/documents/${docId}`);
-      setDocuments(documents.filter(d => d._id !== docId));
+      setDocuments(documents.filter((d) => d._id !== docId));
       toast.success('Document deleted');
-    } catch (error) {
+    } catch {
       toast.error('Failed to delete document');
     }
   };
 
   return (
-    <div className="p-6 md:p-8 max-w-6xl mx-auto space-y-8">
-      <div className="flex items-center justify-between">
+    <div className="p-4 sm:p-6 md:p-8 max-w-6xl mx-auto space-y-6 sm:space-y-8">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Documents</h1>
-          <p className="text-gray-500 mt-2">Collaborative notes and documentation.</p>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">Documents</h1>
+          <p className="text-muted-foreground mt-1.5">Collaborative notes and documentation.</p>
         </div>
-        
+
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-          {/* @ts-expect-error asChild is valid but missing in some versions */}
-          <DialogTrigger asChild>
-            <Button><Plus className="mr-2 h-4 w-4" /> New Document</Button>
+          <DialogTrigger className="inline-flex items-center justify-center gap-2 h-9 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity">
+            <Plus className="h-4 w-4" /> New Document
           </DialogTrigger>
           <DialogContent className="sm:max-w-[425px]">
             <DialogHeader>
               <DialogTitle>Create Document</DialogTitle>
-              <DialogDescription>
-                Start a new collaborative document in this workspace.
-              </DialogDescription>
+              <DialogDescription>Start a new collaborative document in this workspace.</DialogDescription>
             </DialogHeader>
             <form onSubmit={handleCreateDocument}>
               <div className="grid gap-4 py-4">
@@ -111,44 +106,51 @@ export default function DocumentsPage({ params }: { params: Promise<{ id: string
       </div>
 
       {loading ? (
-        <div className="text-center text-slate-500 py-12">Loading documents...</div>
+        <div className="text-center text-muted-foreground py-12">Loading documents...</div>
       ) : documents.length === 0 ? (
-        <div className="flex flex-col items-center justify-center p-16 text-center border rounded-xl bg-slate-50/50 border-dashed">
-          <div className="w-16 h-16 bg-white shadow-sm border rounded-2xl flex items-center justify-center mb-6">
-             <FileText className="h-8 w-8 text-primary" />
+        <div className="flex flex-col items-center justify-center p-10 sm:p-16 text-center nexora-card border-dashed">
+          <div className="w-14 h-14 sm:w-16 sm:h-16 bg-accent/10 rounded-2xl flex items-center justify-center mb-5">
+            <FileText className="h-7 w-7 sm:h-8 sm:w-8 text-accent" />
           </div>
-          <h3 className="text-xl font-bold text-slate-800">No documents yet</h3>
-          <p className="text-slate-500 mt-2 mb-6 max-w-sm mx-auto">
+          <h3 className="text-lg sm:text-xl font-bold text-foreground">No documents yet</h3>
+          <p className="text-muted-foreground mt-2 mb-6 max-w-sm mx-auto text-sm">
             Create your first document to start collaborating in real-time with your team.
           </p>
-          <Button onClick={() => setIsCreateOpen(true)} className="rounded-full shadow-sm"><Plus className="mr-2 h-4 w-4" /> Create Document</Button>
+          <Button onClick={() => setIsCreateOpen(true)}>
+            <Plus className="mr-2 h-4 w-4" /> Create Document
+          </Button>
         </div>
       ) : (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {documents.map((doc) => (
-            <Card 
-              key={doc._id} 
-              className="cursor-pointer hover:shadow-lg hover:border-primary/50 transition-all flex flex-col group"
+            <div
+              key={doc._id}
+              className="nexora-card p-0 cursor-pointer hover:border-accent/40 transition-all flex flex-col group overflow-hidden"
               onClick={() => router.push(`/workspace/${id}/documents/${doc._id}`)}
             >
-              <CardHeader className="pb-4">
-                <CardTitle className="text-lg flex items-start gap-3 leading-snug">
-                  <div className="p-2 bg-primary/10 rounded-lg text-primary shrink-0 group-hover:bg-primary group-hover:text-white transition-colors">
-                     <FileText className="h-5 w-5" />
+              <div className="p-4 sm:p-5 pb-3">
+                <div className="flex items-start gap-3">
+                  <div className="p-2.5 bg-accent/10 rounded-xl text-accent shrink-0 group-hover:bg-accent group-hover:text-accent-foreground transition-colors">
+                    <FileText className="h-5 w-5" />
                   </div>
-                  <span className="mt-1 line-clamp-2">{doc.title}</span>
-                </CardTitle>
-              </CardHeader>
-              <CardFooter className="mt-auto pt-4 text-xs text-slate-500 border-t bg-slate-50/50 flex justify-between items-center rounded-b-xl">
-                <div className="flex flex-col gap-1">
-                  <span className="font-medium text-slate-700">v{doc.version}</span>
-                  <span>Updated {new Date(doc.updatedAt).toLocaleDateString()}</span>
+                  <div className="min-w-0">
+                    <h3 className="font-semibold text-foreground line-clamp-2 leading-snug">{doc.title}</h3>
+                    <p className="text-xs text-muted-foreground mt-1">v{doc.version}</p>
+                  </div>
                 </div>
-                <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-red-600 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-all" onClick={(e) => handleDeleteDocument(e, doc._id)}>
+              </div>
+              <div className="mt-auto px-4 sm:px-5 py-3 border-t border-border flex justify-between items-center text-xs text-muted-foreground">
+                <span>Updated {new Date(doc.updatedAt).toLocaleDateString()}</span>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all"
+                  onClick={(e) => handleDeleteDocument(e, doc._id)}
+                >
                   <Trash2 className="h-4 w-4" />
                 </Button>
-              </CardFooter>
-            </Card>
+              </div>
+            </div>
           ))}
         </div>
       )}

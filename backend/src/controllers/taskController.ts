@@ -81,6 +81,33 @@ export const getTasks = async (req: AuthRequest, res: Response, next: NextFuncti
     }
 };
 
+export const getTaskById = async (req: AuthRequest, res: Response, next: NextFunction) => {
+    try {
+        const task = await Task.findById(req.params.id)
+            .populate('assignee', 'name email avatar')
+            .populate('createdBy', 'name email avatar');
+
+        if (!task) {
+            res.status(404);
+            throw new Error('Task not found');
+        }
+
+        const workspace = await Workspace.findOne({
+            _id: task.workspace,
+            'members.user': req.user._id,
+        });
+
+        if (!workspace) {
+            res.status(403);
+            throw new Error('Not authorized to view this task');
+        }
+
+        res.json(task);
+    } catch (error) {
+        next(error);
+    }
+};
+
 export const updateTask = async (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
         const { title, description, status, priority, dueDate, assignee, order } = req.body;
@@ -173,18 +200,18 @@ export const deleteTask = async (req: AuthRequest, res: Response, next: NextFunc
         });
 
         if (!workspace) {
-            console.log(`[DEBUG] Workspace check failed for task ${task._id}`);
-            // bypass for debug
+            res.status(403);
+            throw new Error('Not authorized to delete this task');
         }
 
         await Task.deleteOne({ _id: task._id });
 
-        // await Activity.create({
-        //     actor: req.user._id,
-        //     action: 'deleted task',
-        //     target: task.title,
-        //     workspace: task.workspace,
-        // });
+        await Activity.create({
+            actor: req.user._id,
+            action: 'deleted task',
+            target: task.title,
+            workspace: task.workspace,
+        });
 
         res.json({ message: 'Task removed' });
     } catch (error) {

@@ -8,6 +8,8 @@ import api from '@/lib/axios';
 import { toast } from 'sonner';
 import { EyeOff, Eye } from 'lucide-react';
 import { ForgotPasswordModal } from '@/components/ForgotPasswordModal';
+import { ThemeToggle } from '@/components/ThemeToggle';
+import { AuthIllustration } from '@/components/AuthIllustration';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -35,12 +37,20 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen w-full bg-white font-sans">
+    <div className="light flex min-h-dvh w-full bg-background font-sans text-foreground">
       {/* Left side - Login Form */}
-      <div className="flex flex-col flex-1 items-center justify-center p-8 lg:p-12">
+      <div className="flex flex-col flex-1 items-center justify-center p-6 sm:p-8 lg:p-12 animate-fade-in">
         <div className="w-full max-w-[400px]">
-          <h1 className="text-4xl font-extrabold text-[#111827] text-center mb-3 tracking-tight">Welcome back!</h1>
-          <p className="text-sm text-gray-500 text-center mb-10 px-4 font-medium">
+          <div className="flex items-center justify-between mb-6">
+            <Link href="/" className="text-xl font-extrabold tracking-tight lg:hidden">
+              Nex<span className="text-accent">ora</span>
+            </Link>
+            <div className="ml-auto">
+              <ThemeToggle />
+            </div>
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-foreground text-center mb-3 tracking-tight">Welcome back!</h1>
+          <p className="text-sm text-muted-foreground text-center mb-10 px-4 font-medium">
             Simplify your workflow and boost your productivity with Nexora. Get started for free.
           </p>
 
@@ -53,7 +63,7 @@ export default function LoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-5 py-3.5 bg-white border border-gray-300 rounded-full focus:outline-none focus:border-black focus:ring-1 focus:ring-black text-gray-800 placeholder:text-gray-400 font-medium"
+                className="w-full px-5 py-3.5 bg-card border border-input rounded-full focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 text-foreground placeholder:text-muted-foreground font-medium transition-all"
               />
             </div>
             <div>
@@ -65,12 +75,12 @@ export default function LoginPage() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full px-5 py-3.5 bg-white border border-gray-300 rounded-full focus:outline-none focus:border-black focus:ring-1 focus:ring-black text-gray-800 placeholder:text-gray-400 font-medium pr-12"
+                  className="w-full px-5 py-3.5 bg-card border border-input rounded-full focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 text-foreground placeholder:text-muted-foreground font-medium pr-12 transition-all"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  className="absolute right-4 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                 >
                   {showPassword ? <Eye className="w-5 h-5" /> : <EyeOff className="w-5 h-5" />}
                 </button>
@@ -79,7 +89,7 @@ export default function LoginPage() {
                 <button 
                   type="button"
                   onClick={() => setIsForgotModalOpen(true)}
-                  className="text-xs font-bold text-gray-600 hover:text-black"
+                  className="text-xs font-bold text-muted-foreground hover:text-foreground transition-colors"
                 >
                   Forgot Password?
                 </button>
@@ -89,15 +99,15 @@ export default function LoginPage() {
             <button 
               type="submit" 
               disabled={isLoading}
-              className="w-full bg-black text-white py-4 rounded-full font-bold hover:bg-gray-800 transition-colors mt-4 disabled:opacity-50 flex items-center justify-center text-sm"
+              className="w-full bg-primary text-primary-foreground py-4 rounded-full font-bold hover:opacity-90 transition-all mt-4 disabled:opacity-50 flex items-center justify-center text-sm hover:scale-[1.01] active:scale-[0.99]"
             >
               {isLoading ? 'Logging in...' : 'Login'}
             </button>
           </form>
 
-          <div className="text-center text-sm font-bold text-gray-700 mt-8">
+          <div className="text-center text-sm font-bold text-foreground mt-8">
             Not a member?{' '}
-            <Link href="/register" className="text-[#68A168] hover:text-[#4f824f]">
+            <Link href="/register" className="text-accent hover:opacity-80 transition-opacity">
               Register now
             </Link>
           </div>
@@ -110,99 +120,7 @@ export default function LoginPage() {
         defaultEmail={email}
       />
 
-      {/* Right side - Illustration */}
-      <div className="hidden lg:flex flex-col flex-1 bg-[#F5FAF5] m-4 rounded-[40px] items-center justify-center relative overflow-hidden">
-        
-        {/* Decorative elements - Clouds / abstract outlines */}
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-40">
-           {/* Abstract green interconnected circles imitating the cloud shape behind the character */}
-           <div className="absolute top-[10%] w-[500px] h-[300px]">
-              <div className="absolute top-10 left-20 w-32 h-32 border-4 border-[#94CC94] rounded-full"></div>
-              <div className="absolute top-0 left-40 w-40 h-40 border-4 border-[#94CC94] rounded-full"></div>
-              <div className="absolute top-5 right-24 w-36 h-36 border-4 border-[#94CC94] rounded-full"></div>
-              <div className="absolute top-20 right-10 w-28 h-28 border-4 border-[#94CC94] rounded-full"></div>
-           </div>
-        </div>
-        
-        {/* Center Illustration Composition */}
-        <div className="relative z-10 flex flex-col items-center">
-           {/* Abstract Meditating Figure representation */}
-           <div className="w-[400px] h-72 relative mb-16 flex justify-center items-end pb-8">
-              {/* Green body shape (sweater) */}
-              <div className="w-48 h-32 bg-[#9ACD9A] rounded-[40px] rounded-b-none absolute bottom-12 z-10 flex items-center justify-center shadow-sm border-2 border-black">
-                 {/* Heart */}
-                 <svg className="w-12 h-12 text-white fill-current opacity-90 mt-2" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-              </div>
-              
-              {/* Head / Hair */}
-              <div className="w-20 h-24 bg-gray-900 rounded-t-[40px] rounded-b-xl absolute bottom-[140px] z-20 flex flex-col items-center pt-2 border-2 border-black">
-                 {/* Face */}
-                 <div className="w-16 h-16 bg-white rounded-full mt-2 flex items-center justify-center border-2 border-black">
-                    <div className="flex gap-3">
-                       <div className="w-2 h-1 bg-gray-900 rounded-full"></div>
-                       <div className="w-2 h-1 bg-gray-900 rounded-full"></div>
-                    </div>
-                 </div>
-              </div>
-              
-              {/* Legs (Lotus position abstraction) */}
-              <div className="w-64 h-16 bg-white border-2 border-black rounded-[40px] absolute bottom-6 z-20 shadow-sm flex items-center justify-center overflow-hidden">
-                 <div className="w-full h-1 bg-gray-200 mt-2"></div>
-              </div>
-              
-              {/* Arms (abstraction) */}
-              <div className="w-16 h-8 bg-[#9ACD9A] border-2 border-black rounded-full absolute bottom-24 left-16 z-0 transform -rotate-45"></div>
-              <div className="w-16 h-8 bg-[#9ACD9A] border-2 border-black rounded-full absolute bottom-24 right-16 z-0 transform rotate-45"></div>
-              
-              {/* Floating elements from the screenshot */}
-              {/* Top left avatar */}
-              <div className="absolute top-10 left-0 w-16 h-16 bg-[#B5E0B5] rounded-full border border-gray-300 flex justify-center items-center shadow-sm">
-                 <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center border border-gray-400">
-                    <div className="flex gap-1.5">
-                       <div className="w-1.5 h-1.5 bg-gray-800 rounded-full"></div>
-                       <div className="w-1.5 h-1.5 bg-gray-800 rounded-full"></div>
-                    </div>
-                 </div>
-              </div>
-              
-              {/* Bottom right avatar */}
-              <div className="absolute top-32 -right-4 w-16 h-16 bg-white rounded-full border border-gray-300 flex justify-center items-center shadow-sm">
-                 <div className="w-10 h-10 bg-gray-900 rounded-full flex items-center justify-center overflow-hidden">
-                    <div className="w-full h-full bg-gray-800 mt-4 rounded-full"></div>
-                 </div>
-              </div>
-
-              {/* Canva Design Card */}
-              <div className="absolute bottom-8 left-[-40px] w-52 bg-white rounded-3xl p-6 shadow-xl border border-gray-200 z-30">
-                 <h4 className="font-bold text-gray-900 mb-1 text-[15px]">Nexora Design</h4>
-                 <p className="text-sm text-gray-400 mb-6 font-semibold">10 Task</p>
-                 <div className="flex justify-between items-center">
-                    <div className="px-4 py-1 bg-white border border-gray-300 rounded-full text-xs font-bold text-gray-700">
-                       Design
-                    </div>
-                    {/* Progress Circle */}
-                    <div className="relative w-10 h-10 flex items-center justify-center">
-                       <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
-                         <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#E5E7EB" strokeWidth="3.5" />
-                         <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#68A168" strokeWidth="3.5" strokeDasharray="84, 100" />
-                       </svg>
-                       <span className="absolute text-[9px] font-bold text-gray-800">84%</span>
-                    </div>
-                 </div>
-              </div>
-           </div>
-
-           {/* Carousel Dots */}
-           <div className="flex gap-2 mb-10">
-              <div className="w-2.5 h-2.5 rounded-full bg-gray-300"></div>
-              <div className="w-7 h-2.5 rounded-full bg-black"></div>
-           </div>
-
-           <h2 className="text-[28px] font-medium text-center text-gray-900 max-w-sm leading-[1.3]">
-             Make your work easier and organized with <span className="font-extrabold">Nexora</span>
-           </h2>
-        </div>
-      </div>
+      <AuthIllustration />
     </div>
   );
 }

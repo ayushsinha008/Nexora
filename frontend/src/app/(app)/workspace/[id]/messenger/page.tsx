@@ -11,6 +11,9 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { isImageAttachment, getAttachmentLabel } from '@/lib/attachments';
+import { FileText, Download, ArrowLeft } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 const EMOJIS = ['😀', '😃', '😄', '😁', '😅', '😂', '🤣', '😊', '😇', '🙂', '🙃', '😉', '😌', '😍', '🥰', '😘', '😗', '😙', '😚', '😋', '😛', '😝', '😜', '🤪', '🤨', '🧐', '🤓', '😎', '🤩', '🥳', '😏', '😒', '😞', '😔', '😟', '😕', '🙁', '☹️', '😣', '😖', '😫', '😩', '🥺', '😢', '😭', '😤', '😠', '😡', '🤬', '🤯', '😳', '🥵', '🥶', '😱', '😨', '😰', '😥', '😓', '🤗', '🤔', '🤭', '🤫', '🤥', '😶', '😐', '😑', '😬', '🙄', '😯', '😦', '😧', '😮', '😲', '🥱', '😴', '🤤', '😪', '😵', '🤐', '🥴', '🤢', '🤮', '🤧', '😷', '🤒', '🤕', '🤑', '🤠', '😈', '👿', '👹', '👺', '🤡', '💩', '👻', '💀', '👽', '👾', '🤖', '🎃', '😺', '😸', '😹', '😻', '😼', '😽', '🙀', '😿', '😾', '👍', '👎', '👏', '🙌', '👐', '🤲', '🤝', '🙏', '✍️', '💅', '🤳', '💪', '🦵', '🦶', '👂', '👃', '🧠', '🦷', '🦴', '👀', '👁️', '👅', '👄'];
 
@@ -32,8 +35,47 @@ interface Message {
   _id: string;
   content?: string;
   attachments?: Attachment[];
-  sender: { _id: string; name: string; email: string };
+  sender: { _id: string; name: string; email: string; avatar?: string };
   createdAt: string;
+}
+
+function renderAttachment(att: Attachment, key: number | string, isMe: boolean, compact = false) {
+  if (isImageAttachment(att)) {
+    return (
+      <img
+        key={key}
+        src={att.url}
+        alt={att.name || 'Image'}
+        className={compact
+          ? 'w-16 h-16 object-cover rounded-lg border border-border'
+          : 'max-w-[240px] max-h-[240px] rounded-xl object-cover border border-border shadow-sm'}
+      />
+    );
+  }
+
+  return (
+    <a
+      key={key}
+      href={att.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      download={att.name}
+      className={`flex items-center gap-3 p-3 rounded-xl border border-border shadow-sm transition-opacity hover:opacity-90 ${
+        compact ? 'max-w-[200px]' : 'max-w-[280px]'
+      } ${isMe ? 'bg-accent text-accent-foreground' : 'bg-card text-foreground'}`}
+    >
+      <div className={`shrink-0 w-10 h-10 rounded-lg flex items-center justify-center ${isMe ? 'bg-white/20' : 'bg-muted'}`}>
+        <FileText className="w-5 h-5" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold truncate">{att.name || 'Attachment'}</p>
+        <p className={`text-xs ${isMe ? 'text-accent-foreground/80' : 'text-muted-foreground'}`}>
+          {getAttachmentLabel(att.name)} · Tap to open
+        </p>
+      </div>
+      <Download className="w-4 h-4 shrink-0 opacity-70" />
+    </a>
+  );
 }
 
 export default function MessengerPage({ params }: { params: Promise<{ id: string }> }) {
@@ -52,6 +94,7 @@ export default function MessengerPage({ params }: { params: Promise<{ id: string
 
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [isUploading, setIsUploading] = useState(false);
+  const [showMobileChat, setShowMobileChat] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -117,6 +160,11 @@ export default function MessengerPage({ params }: { params: Promise<{ id: string
     }
   };
 
+  const handleSelectConversation = (conv: Conversation) => {
+    setActiveConversation(conv);
+    setShowMobileChat(true);
+  };
+
   const handleCreateChannel = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newGroupName.trim()) return;
@@ -128,7 +176,7 @@ export default function MessengerPage({ params }: { params: Promise<{ id: string
         participants: activeWorkspace?.members.map(m => m.user._id)
       });
       setConversations([res.data, ...conversations]);
-      setActiveConversation(res.data);
+      handleSelectConversation(res.data);
       setIsCreateOpen(false);
       setNewGroupName('');
       toast.success('Group created successfully');
@@ -144,7 +192,7 @@ export default function MessengerPage({ params }: { params: Promise<{ id: string
     );
 
     if (existingConv) {
-      setActiveConversation(existingConv);
+      handleSelectConversation(existingConv);
       return;
     }
 
@@ -155,7 +203,7 @@ export default function MessengerPage({ params }: { params: Promise<{ id: string
         participants: [targetUserId]
       });
       setConversations([res.data, ...conversations]);
-      setActiveConversation(res.data);
+      handleSelectConversation(res.data);
     } catch (err) {
       toast.error('Failed to start conversation');
     }
@@ -225,7 +273,7 @@ export default function MessengerPage({ params }: { params: Promise<{ id: string
   );
 
   return (
-    <div className="flex-1 flex overflow-hidden p-4 md:p-6 gap-6 h-[calc(100vh-64px)] max-w-[1440px] mx-auto w-full bg-[#fcf8f8]">
+    <div className="flex-1 flex overflow-hidden p-2 sm:p-4 md:p-6 gap-2 sm:gap-4 md:gap-6 min-h-0 max-w-[1440px] mx-auto w-full bg-background">
       <style dangerouslySetInnerHTML={{
         __html: `
         ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -234,28 +282,32 @@ export default function MessengerPage({ params }: { params: Promise<{ id: string
         ::-webkit-scrollbar-thumb:hover { background: #c4c7c9; }
       `}} />
 
-      {/* Chat List Sidebar (Inner) */}
-      <div className="w-[320px] hidden md:flex flex-col bg-white rounded-[24px] shadow-sm overflow-hidden shrink-0 h-full border border-[#E8ECEF]">
-        <div className="p-6 pb-0">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="font-headline-lg-mobile text-headline-lg-mobile font-bold text-on-surface">Messenger</h2>
-
-
+      {/* Conversation list — full screen on mobile, sidebar on desktop */}
+      <div
+        className={cn(
+          'flex flex-col bg-card rounded-2xl md:rounded-[24px] shadow-sm overflow-hidden shrink-0 min-h-0 border border-border',
+          'w-full md:w-[280px] lg:w-[300px]',
+          showMobileChat ? 'hidden md:flex' : 'flex'
+        )}
+      >
+        <div className="p-4 sm:p-5 pb-0 shrink-0">
+          <div className="flex items-center justify-between mb-4 sm:mb-5">
+            <h2 className="text-lg sm:text-xl font-bold text-foreground">Messenger</h2>
           </div>
 
-          <div className="flex p-1 bg-[#F4F7F9] rounded-xl mb-6 shadow-inner relative">
+          <div className="flex p-1 bg-muted rounded-xl mb-4 sm:mb-5 shadow-inner relative">
             <div
-              className={`absolute top-1 bottom-1 w-[calc(50%-4px)] bg-white rounded-lg shadow-sm transition-transform duration-300 ease-in-out ${activeTab === 'project' ? 'translate-x-0' : 'translate-x-[calc(100%+8px)]'}`}
+              className={`absolute top-1 bottom-1 w-[calc(50%-4px)] bg-card rounded-lg shadow-sm transition-transform duration-300 ease-in-out ${activeTab === 'project' ? 'translate-x-0' : 'translate-x-[calc(100%+8px)]'}`}
             />
             <button
-              onClick={() => setActiveTab('project')}
-              className={`flex-1 py-1.5 text-center font-label-sm relative z-10 transition-colors ${activeTab === 'project' ? 'text-primary font-bold' : 'text-on-surface-variant hover:text-primary'}`}
+              onClick={() => { setActiveTab('project'); setShowMobileChat(false); }}
+              className={`flex-1 py-2 text-center text-sm relative z-10 transition-colors ${activeTab === 'project' ? 'text-accent font-bold' : 'text-muted-foreground hover:text-foreground'}`}
             >
               Project
             </button>
             <button
-              onClick={() => setActiveTab('direct')}
-              className={`flex-1 py-1.5 text-center font-label-sm relative z-10 transition-colors ${activeTab === 'direct' ? 'text-primary font-bold' : 'text-on-surface-variant hover:text-primary'}`}
+              onClick={() => { setActiveTab('direct'); setShowMobileChat(false); }}
+              className={`flex-1 py-2 text-center text-sm relative z-10 transition-colors ${activeTab === 'direct' ? 'text-accent font-bold' : 'text-muted-foreground hover:text-foreground'}`}
             >
               Direct
             </button>
@@ -263,16 +315,16 @@ export default function MessengerPage({ params }: { params: Promise<{ id: string
         </div>
 
         {/* Chat List */}
-        <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-4 space-y-2">
+        <div className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-4 pb-3 space-y-1.5">
           {filteredConversations.map(conv => (
             <div
               key={conv._id}
-              onClick={() => setActiveConversation(conv)}
-              className={`flex gap-3 p-3 rounded-xl cursor-pointer relative group transition-all duration-200 ${activeConversation?._id === conv._id ? 'bg-[#ebf3ff] shadow-sm ring-1 ring-[#cce0ff]' : 'hover:bg-[#F4F7F9] border border-transparent'}`}
+              onClick={() => handleSelectConversation(conv)}
+              className={`flex gap-3 p-3 rounded-xl cursor-pointer relative group transition-all duration-200 ${activeConversation?._id === conv._id ? 'bg-accent/15 shadow-sm ring-1 ring-accent/30' : 'hover:bg-muted border border-transparent'}`}
             >
               <div className="relative">
                 {conv.type === 'project' ? (
-                  <div className={`w-11 h-11 rounded-full flex items-center justify-center font-bold text-lg shadow-sm transition-transform ${activeConversation?._id === conv._id ? 'scale-105 bg-primary text-white' : 'bg-white text-on-surface-variant border border-[#E8ECEF]'}`}>
+                  <div className={`w-11 h-11 rounded-full flex items-center justify-center font-bold text-lg shadow-sm transition-transform ${activeConversation?._id === conv._id ? 'scale-105 bg-accent text-accent-foreground' : 'bg-card text-muted-foreground border border-border'}`}>
                     #
                   </div>
                 ) : (
@@ -282,7 +334,7 @@ export default function MessengerPage({ params }: { params: Promise<{ id: string
                       return <img src={otherUser.avatar} className={`w-11 h-11 rounded-full object-cover shadow-sm transition-transform ${activeConversation?._id === conv._id ? 'scale-105 ring-2 ring-primary' : 'border border-[#E8ECEF]'}`} alt={otherUser.name} />;
                     }
                     return (
-                      <div className={`w-11 h-11 rounded-full flex items-center justify-center font-bold text-lg shadow-sm transition-transform ${activeConversation?._id === conv._id ? 'scale-105 bg-primary text-white' : 'bg-white text-on-surface-variant border border-[#E8ECEF]'}`}>
+                      <div className={`w-11 h-11 rounded-full flex items-center justify-center font-bold text-lg shadow-sm transition-transform ${activeConversation?._id === conv._id ? 'scale-105 bg-accent text-accent-foreground' : 'bg-card text-muted-foreground border border-border'}`}>
                         {otherUser?.name?.charAt(0) || '?'}
                       </div>
                     );
@@ -308,7 +360,7 @@ export default function MessengerPage({ params }: { params: Promise<{ id: string
           ))}
 
           {filteredConversations.length === 0 && (
-            <div className="text-center text-xs text-outline-variant mt-4 p-4 bg-[#F4F7F9] rounded-xl border border-dashed border-[#E8ECEF]">
+            <div className="text-center text-xs text-muted-foreground mt-4 p-4 bg-muted rounded-xl border border-dashed border-border">
               No {activeTab} conversations yet.
             </div>
           )}
@@ -320,7 +372,7 @@ export default function MessengerPage({ params }: { params: Promise<{ id: string
                 <div
                   key={member.user._id}
                   onClick={() => startDirectMessage(member.user._id)}
-                  className="flex gap-3 p-3 rounded-xl cursor-pointer hover:bg-[#F4F7F9] transition-colors"
+                  className="flex gap-3 p-3 rounded-xl cursor-pointer hover:bg-muted transition-colors"
                 >
                   {member.user.avatar ? (
                     <img src={member.user.avatar} className="w-10 h-10 rounded-full object-cover border border-[#E8ECEF] shrink-0" alt={member.user.name} />
@@ -340,21 +392,34 @@ export default function MessengerPage({ params }: { params: Promise<{ id: string
         </div>
 
         {/* Bottom Search */}
-        <div className="p-4 border-t border-[#E8ECEF] bg-[#FAFCFD]">
+        <div className="p-3 sm:p-4 border-t border-border bg-muted/30 shrink-0">
           <div className="relative">
-            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline-variant text-[18px]">search</span>
-            <input className="w-full bg-white border border-[#E8ECEF] rounded-full py-2.5 pl-9 pr-4 text-sm focus:border-secondary-container focus:ring-1 focus:ring-secondary-container transition-all placeholder:text-outline-variant outline-none shadow-sm" placeholder="Search..." type="text" />
+            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-[18px]">search</span>
+            <input className="w-full bg-card border border-border rounded-full py-2 pl-9 pr-4 text-sm focus:border-accent focus:ring-1 focus:ring-accent/30 transition-all placeholder:text-muted-foreground outline-none shadow-sm text-foreground" placeholder="Search conversations..." type="text" />
           </div>
         </div>
       </div>
 
       {/* Chat Canvas */}
-      <div className="flex-1 flex flex-col bg-white rounded-[24px] shadow-sm h-full overflow-hidden border border-[#E8ECEF] relative">
+      <div
+        className={cn(
+          'flex-1 flex flex-col bg-card rounded-2xl md:rounded-[24px] shadow-sm min-h-0 overflow-hidden border border-border relative',
+          !showMobileChat ? 'hidden md:flex' : 'flex'
+        )}
+      >
         {activeConversation ? (
           <>
             {/* Chat Header */}
-            <div className="flex justify-between items-center px-6 py-4 border-b border-[#E8ECEF] bg-white/50 backdrop-blur-sm z-10">
-              <div className="flex items-center gap-3">
+            <div className="flex justify-between items-center px-3 sm:px-6 py-3 sm:py-4 border-b border-border bg-card/80 backdrop-blur-sm z-10 shrink-0">
+              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setShowMobileChat(false)}
+                  className="md:hidden p-2 -ml-1 rounded-xl hover:bg-muted text-muted-foreground hover:text-foreground transition-colors shrink-0"
+                  aria-label="Back to conversations"
+                >
+                  <ArrowLeft className="w-5 h-5" />
+                </button>
                 {activeConversation.type === 'project' ? (
                   <div className="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-bold shrink-0">
                     #
@@ -372,11 +437,11 @@ export default function MessengerPage({ params }: { params: Promise<{ id: string
                     );
                   })()
                 )}
-                <div>
-                  <h3 className="font-label-sm text-on-surface">
+                <div className="min-w-0">
+                  <h3 className="text-sm font-semibold text-foreground truncate">
                     {activeConversation.type === 'project' ? activeConversation.name : (activeConversation.participants.find(p => (p._id || p) !== user?._id)?.name || 'Direct Message')}
                   </h3>
-                  <p className="text-label-xs text-outline-variant">{activeConversation.type === 'project' ? 'Project Channel' : 'Direct Message'}</p>
+                  <p className="text-xs text-muted-foreground">{activeConversation.type === 'project' ? 'Project Channel' : 'Direct Message'}</p>
                 </div>
               </div>
               <div className="flex gap-2">
@@ -387,7 +452,7 @@ export default function MessengerPage({ params }: { params: Promise<{ id: string
             </div>
 
             {/* Chat Messages Area */}
-            <div className="flex-1 min-h-0 overflow-y-auto p-4 md:p-6 space-y-6 bg-[#FAFCFD]">
+            <div className="flex-1 min-h-0 overflow-y-auto p-4 md:p-6 space-y-6 bg-muted/20">
               {messages.length === 0 ? (
                 <div className="flex justify-center mt-10">
                   <span className="text-label-xs text-outline-variant bg-[#F4F7F9] px-4 py-2 rounded-full">This is the start of your conversation.</span>
@@ -419,24 +484,15 @@ export default function MessengerPage({ params }: { params: Promise<{ id: string
                         <div className={`space-y-1 ${isMe ? "text-right" : ""}`}>
                           {msg.content && (
                             <div className={`p-3 px-4 shadow-sm inline-block ${isMe
-                                ? "bg-primary text-on-primary rounded-[20px] rounded-tr-sm text-left"
-                                : "bg-white border border-[#E8ECEF] text-on-surface rounded-[20px] rounded-tl-sm"
+                                ? "bg-accent text-accent-foreground rounded-[20px] rounded-tr-sm text-left"
+                                : "bg-card border border-border text-foreground rounded-[20px] rounded-tl-sm"
                               }`}>
-                              <p className="text-body-md whitespace-pre-wrap">{msg.content}</p>
+                              <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
                             </div>
                           )}
                           {msg.attachments && msg.attachments.length > 0 && (
                             <div className={`flex flex-col gap-2 ${isMe ? 'items-end' : 'items-start'}`}>
-                              {msg.attachments.map((att, i) => (
-                                att.resource_type === 'image' ? (
-                                  <img key={i} src={att.url} alt="attachment" className="max-w-[240px] max-h-[240px] rounded-xl object-cover border border-[#E8ECEF] shadow-sm" />
-                                ) : (
-                                  <a key={i} href={att.url} target="_blank" rel="noopener noreferrer" className={`flex items-center gap-2 p-3 rounded-xl border border-[#E8ECEF] shadow-sm max-w-[240px] ${isMe ? "bg-primary text-on-primary" : "bg-white text-on-surface"}`}>
-                                    <span className="material-symbols-outlined">description</span>
-                                    <span className="text-sm truncate">{att.name}</span>
-                                  </a>
-                                )
-                              ))}
+                              {msg.attachments.map((att, i) => renderAttachment(att, i, isMe))}
                             </div>
                           )}
 
@@ -457,19 +513,12 @@ export default function MessengerPage({ params }: { params: Promise<{ id: string
             </div>
 
             {/* Input Area */}
-            <div className="p-4 bg-white border-t border-[#E8ECEF]">
+            <div className="p-2 sm:p-4 bg-card border-t border-border shrink-0">
               {attachments.length > 0 && (
                 <div className="flex gap-2 mb-3 overflow-x-auto">
                   {attachments.map((att, i) => (
                     <div key={i} className="relative inline-block">
-                      {att.resource_type === 'image' ? (
-                        <img src={att.url} alt="upload preview" className="w-16 h-16 object-cover rounded-lg border border-[#E8ECEF]" />
-                      ) : (
-                        <div className="w-16 h-16 bg-[#F4F7F9] rounded-lg border border-[#E8ECEF] flex items-center justify-center text-primary text-xs flex-col p-1 text-center truncate">
-                          <span className="material-symbols-outlined text-[20px]">description</span>
-                          <span className="truncate w-full">{att.name}</span>
-                        </div>
-                      )}
+                      {renderAttachment(att, i, true, true)}
                       <button onClick={() => setAttachments(attachments.filter((_, idx) => idx !== i))} className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-0.5 shadow-sm">
                         <span className="material-symbols-outlined text-[14px]">close</span>
                       </button>
@@ -477,7 +526,7 @@ export default function MessengerPage({ params }: { params: Promise<{ id: string
                   ))}
                 </div>
               )}
-              <div className="flex items-end gap-2 bg-[#F4F7F9] rounded-2xl p-2 pr-2.5">
+              <div className="flex items-end gap-2 bg-muted rounded-2xl p-2 pr-2.5">
                 <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" />
                 <button onClick={() => fileInputRef.current?.click()} className="p-2 text-outline-variant hover:text-primary transition-colors shrink-0">
                   <span className="material-symbols-outlined text-[22px]">add_circle</span>
@@ -486,7 +535,7 @@ export default function MessengerPage({ params }: { params: Promise<{ id: string
                   <span className="material-symbols-outlined text-[22px]">image</span>
                 </button>
                 <textarea
-                  className="w-full bg-transparent border-none focus:ring-0 text-body-md resize-none py-2.5 max-h-[120px] overflow-y-auto outline-none placeholder:text-outline-variant"
+                  className="w-full bg-transparent border-none focus:ring-0 text-sm resize-none py-2.5 max-h-[120px] overflow-y-auto outline-none placeholder:text-muted-foreground text-foreground"
                   placeholder={isUploading ? "Uploading..." : "Type a message..."}
                   rows={1}
                   value={newMessage}
@@ -495,18 +544,16 @@ export default function MessengerPage({ params }: { params: Promise<{ id: string
                   onKeyDown={handleKeyDown}
                 ></textarea>
                 <Popover>
-                  <PopoverTrigger asChild>
-                    <button className="hidden sm:block p-2 text-outline-variant hover:text-primary transition-colors shrink-0">
+                  <PopoverTrigger className="hidden sm:block p-2 text-outline-variant hover:text-primary transition-colors shrink-0 border-0 bg-transparent">
                       <span className="material-symbols-outlined text-[22px]">mood</span>
-                    </button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-64 p-2 bg-white border border-[#E8ECEF] shadow-lg rounded-xl" side="top" align="end" sideOffset={10}>
+                  <PopoverContent className="w-64 p-2 bg-card border border-border shadow-lg rounded-xl" side="top" align="end" sideOffset={10}>
                     <div className="grid grid-cols-8 gap-1 h-48 overflow-y-auto p-1 custom-scrollbar">
                       {EMOJIS.map(emoji => (
                         <button
                           key={emoji}
                           onClick={() => setNewMessage(prev => prev + emoji)}
-                          className="hover:bg-[#F4F7F9] rounded text-lg p-1 transition-colors flex items-center justify-center cursor-pointer"
+                          className="hover:bg-muted rounded text-lg p-1 transition-colors flex items-center justify-center cursor-pointer"
                         >
                           {emoji}
                         </button>
@@ -517,7 +564,7 @@ export default function MessengerPage({ params }: { params: Promise<{ id: string
                 <button
                   onClick={handleSendMessage}
                   disabled={(!newMessage.trim() && attachments.length === 0) || isUploading}
-                  className="w-10 h-10 bg-primary text-on-primary rounded-xl flex items-center justify-center shrink-0 hover:opacity-90 transition-opacity ml-1 shadow-sm disabled:opacity-50"
+                  className="w-10 h-10 bg-accent text-accent-foreground rounded-xl flex items-center justify-center shrink-0 hover:opacity-90 transition-opacity ml-1 shadow-sm disabled:opacity-50"
                 >
                   <span className="material-symbols-outlined text-[20px] ml-1">send</span>
                 </button>
@@ -525,12 +572,12 @@ export default function MessengerPage({ params }: { params: Promise<{ id: string
             </div>
           </>
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center text-outline-variant p-8 text-center bg-[#FAFCFD]">
-            <div className="w-20 h-20 bg-[#F4F7F9] rounded-full flex items-center justify-center mb-4 text-primary">
+          <div className="hidden md:flex flex-1 flex-col items-center justify-center text-muted-foreground p-8 text-center bg-muted/20">
+            <div className="w-20 h-20 bg-muted rounded-full flex items-center justify-center mb-4 text-accent">
               <span className="material-symbols-outlined text-[40px]">forum</span>
             </div>
-            <h3 className="text-title-md font-bold text-primary mb-2">No conversation selected</h3>
-            <p className="max-w-xs">Select a channel or direct message from the sidebar to start chatting with your team.</p>
+            <h3 className="text-lg font-bold text-foreground mb-2">No conversation selected</h3>
+            <p className="max-w-xs text-sm">Select a channel or direct message from the sidebar to start chatting.</p>
           </div>
         )}
       </div>

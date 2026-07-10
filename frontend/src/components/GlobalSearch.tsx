@@ -72,22 +72,29 @@ export function GlobalSearch() {
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger>
-        <div 
-          className="relative w-full max-w-md hidden md:flex items-center cursor-pointer"
-          onClick={() => setOpen(true)}
-        >
-          <Search className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
-          <div className="h-9 w-full rounded-md border border-input bg-background pl-9 pr-4 text-sm outline-none flex items-center text-muted-foreground hover:bg-slate-50 transition-colors">
-            Search projects, tasks, documents...
-          </div>
-          <div className="absolute right-2.5 flex gap-1">
-            <kbd className="inline-flex items-center rounded border px-1 font-mono text-[10px] font-medium text-muted-foreground">⌘K</kbd>
-          </div>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="lg:hidden p-2 rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0"
+        aria-label="Search"
+      >
+        <Search className="h-5 w-5" />
+      </button>
+
+      <PopoverTrigger
+        className="relative w-full max-w-md hidden lg:flex items-center cursor-pointer min-w-[200px] xl:min-w-[280px] border-0 bg-transparent p-0"
+        onClick={() => setOpen(true)}
+      >
+        <Search className="absolute left-2.5 h-4 w-4 text-muted-foreground pointer-events-none z-10" />
+        <div className="h-9 w-full rounded-md border border-input bg-background pl-9 pr-[3.25rem] text-sm outline-none flex items-center text-muted-foreground hover:bg-muted transition-colors">
+          <span className="truncate">Search projects, tasks, documents...</span>
         </div>
+        <kbd className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex items-center rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground pointer-events-none shrink-0">
+          ⌘K
+        </kbd>
       </PopoverTrigger>
-      
-      <PopoverContent className="w-[450px] p-0 shadow-xl" align="start">
+
+      <PopoverContent className="w-[calc(100vw-2rem)] max-w-[450px] p-0 shadow-xl" align="start">
         <div className="border-b px-3 flex items-center">
           <Search className="h-4 w-4 text-muted-foreground shrink-0" />
           <Input 
@@ -116,7 +123,7 @@ export function GlobalSearch() {
                       <button 
                         key={w._id} 
                         onClick={() => handleSelect(`/workspace/${w._id}`)}
-                        className="w-full flex items-center gap-2 px-2 py-1.5 text-sm hover:bg-slate-100 rounded-md text-left transition-colors"
+                        className="w-full flex items-center gap-2 px-2 py-1.5 text-sm hover:bg-muted rounded-md text-left transition-colors"
                       >
                         <FolderKanban className="h-4 w-4 text-primary" />
                         {w.name}
@@ -132,7 +139,7 @@ export function GlobalSearch() {
                       <button 
                         key={t._id} 
                         onClick={() => handleSelect(`/workspace/${t.workspace}/board?task=${t._id}`)}
-                        className="w-full flex items-center gap-2 px-2 py-1.5 text-sm hover:bg-slate-100 rounded-md text-left transition-colors"
+                        className="w-full flex items-center gap-2 px-2 py-1.5 text-sm hover:bg-muted rounded-md text-left transition-colors"
                       >
                         <CheckSquare className="h-4 w-4 text-status-warning" />
                         {t.title}
@@ -148,7 +155,7 @@ export function GlobalSearch() {
                       <button 
                         key={d._id} 
                         onClick={() => handleSelect(`/workspace/${d.workspace}/documents/${d._id}`)}
-                        className="w-full flex items-center gap-2 px-2 py-1.5 text-sm hover:bg-slate-100 rounded-md text-left transition-colors"
+                        className="w-full flex items-center gap-2 px-2 py-1.5 text-sm hover:bg-muted rounded-md text-left transition-colors"
                       >
                         <FileText className="h-4 w-4 text-status-info" />
                         {d.title}

@@ -12,7 +12,8 @@ export const globalSearch = async (req: AuthRequest, res: Response) => {
             return res.json({ workspaces: [], tasks: [], documents: [], members: [] });
         }
 
-        const regex = new RegExp(query, 'i');
+        const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const regex = new RegExp(escapeRegex(query.trim()), 'i');
         const userId = req.user?._id;
 
         // Find workspaces the user belongs to

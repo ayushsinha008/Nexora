@@ -6,6 +6,8 @@ import { AuthRequest } from '../middleware/authMiddleware';
 import sendEmail from '../utils/sendEmail';
 import crypto from 'crypto';
 
+const generateOtp = () => crypto.randomInt(100000, 999999).toString();
+
 export const registerUser = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { name, email, password } = req.body;
@@ -17,7 +19,7 @@ export const registerUser = async (req: Request, res: Response, next: NextFuncti
       throw new Error('User already exists');
     }
 
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otp = generateOtp();
     const otpExpiry = new Date(Date.now() + 15 * 60 * 1000); // 15 mins
 
     const salt = await bcrypt.genSalt(10);
@@ -189,7 +191,7 @@ export const forgotPassword = async (req: Request, res: Response, next: NextFunc
       throw new Error('User not found');
     }
 
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otp = generateOtp();
     user.otp = otp;
     user.otpExpiry = new Date(Date.now() + 15 * 60 * 1000);
     user.otpAttempts = 0;

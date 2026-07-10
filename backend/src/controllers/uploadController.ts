@@ -16,14 +16,18 @@ export const uploadFile = async (req: Request, res: Response) => {
       return res.status(400).json({ message: 'No file uploaded' });
     }
 
+    const isImage = req.file.mimetype.startsWith('image/');
+    const resourceType = isImage ? 'image' : 'raw';
+
     const stream = cloudinary.uploader.upload_stream(
-      { resource_type: 'auto' },
+      { resource_type: resourceType },
       (error, result) => {
         if (result) {
           res.status(200).json({
             url: result.secure_url,
-            resource_type: result.resource_type,
+            resource_type: isImage ? 'image' : 'raw',
             name: req.file?.originalname,
+            mimeType: req.file?.mimetype,
           });
         } else {
           res.status(500).json({ message: 'Cloudinary upload failed', error });

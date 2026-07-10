@@ -252,7 +252,7 @@ export function TaskDetailDialog({
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       {/* Centered wide modal */}
-      <DialogContent className="sm:max-w-[850px] w-full h-[90vh] flex flex-col p-0 gap-0 rounded-3xl bg-[#FCFAF6] border border-[#F2EFEB] shadow-2xl overflow-hidden">
+      <DialogContent className="sm:max-w-[850px] w-[95vw] h-[90vh] flex flex-col p-0 gap-0 rounded-3xl bg-card border border-border shadow-2xl overflow-hidden">
         
         {/* We add DialogTitle for accessibility, but can visually hide it or place it nicely */}
         <div className="sr-only">

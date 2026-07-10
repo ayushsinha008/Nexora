@@ -4,6 +4,7 @@ import DocumentVersion from '../models/DocumentVersion';
 import Activity from '../models/Activity';
 import Workspace from '../models/Workspace';
 import { AuthRequest } from '../middleware/authMiddleware';
+import { cacheDocumentVersion } from '../services/collaborationService';
 
 export const createDocument = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
@@ -25,6 +26,15 @@ export const createDocument = async (req: AuthRequest, res: Response, next: Next
       createdBy: req.user._id,
       content: '',
       version: 1,
+    });
+
+    await cacheDocumentVersion(document._id.toString(), 1);
+
+    await DocumentVersion.create({
+      document: document._id,
+      content: '',
+      version: 1,
+      createdBy: req.user._id,
     });
 
     await Activity.create({
@@ -91,7 +101,7 @@ export const getDocumentById = async (req: AuthRequest, res: Response, next: Nex
 
 export const updateDocument = async (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
-        const { title, content } = req.body;
+        const { title, content, expectedVersion } = req.body;
         const document = await Document.findById(req.params.id);
 
         if (!document) {
@@ -109,18 +119,34 @@ export const updateDocument = async (req: AuthRequest, res: Response, next: Next
             throw new Error('Not authorized to edit this document');
         }
 
-        if (title) document.title = title;
-        if (content) {
+        if (title !== undefined) document.title = title;
+
+        if (content !== undefined) {
+            if (expectedVersion !== undefined && expectedVersion !== document.version) {
+                return res.status(409).json({
+                    conflict: true,
+                    message: 'Document was modified by another user. Choose which version to keep.',
+                    serverVersion: document.version,
+                    serverContent: document.content,
+                    clientVersion: expectedVersion,
+                });
+            }
+
             document.content = content;
             document.version += 1;
-            
-            // Save version snapshot every 10 versions or on demand (for simplicity here, every time but in real life throttle it)
-            // Let's not save a snapshot every time here to avoid DB bloat, maybe socket will handle frequent saves.
-            // But we will save a snapshot if specifically requested or occasionally.
-            // We'll just update the document for now. The snapshot logic can be a separate endpoint or triggered by a specific flag.
+
+            if (document.version % 5 === 0) {
+                await DocumentVersion.create({
+                    document: document._id,
+                    content: document.content,
+                    version: document.version,
+                    createdBy: req.user._id,
+                });
+            }
         }
 
         const updatedDoc = await document.save();
+        await cacheDocumentVersion(updatedDoc._id.toString(), updatedDoc.version);
 
         res.json(updatedDoc);
     } catch (error) {

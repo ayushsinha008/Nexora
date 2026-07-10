@@ -24,6 +24,7 @@ interface WorkspaceContextType {
   loading: boolean;
   setActiveWorkspaceId: (id: string) => void;
   fetchWorkspaces: () => Promise<void>;
+  refreshActiveWorkspace: (id: string) => Promise<void>;
 }
 
 const WorkspaceContext = createContext<WorkspaceContextType | undefined>(undefined);
@@ -70,7 +71,6 @@ export const WorkspaceProvider = ({ children }: { children: React.ReactNode }) =
     if (ws) {
       setActiveWorkspace(ws);
     } else {
-      // Fetch it specifically if not in list
       api.get(`/workspaces/${id}`).then(res => {
         setActiveWorkspace(res.data);
       }).catch(err => {
@@ -79,8 +79,14 @@ export const WorkspaceProvider = ({ children }: { children: React.ReactNode }) =
     }
   };
 
+  const refreshActiveWorkspace = async (workspaceId: string) => {
+    const res = await api.get(`/workspaces/${workspaceId}`);
+    setActiveWorkspace(res.data);
+    setWorkspaces((prev) => prev.map((w) => (w._id === workspaceId ? res.data : w)));
+  };
+
   return (
-    <WorkspaceContext.Provider value={{ workspaces, activeWorkspace, currentRole, loading, setActiveWorkspaceId, fetchWorkspaces }}>
+    <WorkspaceContext.Provider value={{ workspaces, activeWorkspace, currentRole, loading, setActiveWorkspaceId, fetchWorkspaces, refreshActiveWorkspace }}>
       {children}
     </WorkspaceContext.Provider>
   );

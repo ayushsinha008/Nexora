@@ -7,7 +7,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import api from '@/lib/axios';
 import { toast } from 'sonner';
 import { EyeOff, Eye } from 'lucide-react';
-import { ForgotPasswordModal } from '@/components/ForgotPasswordModal';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { AuthIllustration } from '@/components/AuthIllustration';
 
@@ -16,7 +15,6 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [isForgotModalOpen, setIsForgotModalOpen] = useState(false);
   const router = useRouter();
   const { login } = useAuth();
 
@@ -85,15 +83,6 @@ export default function LoginPage() {
                   {showPassword ? <Eye className="w-5 h-5" /> : <EyeOff className="w-5 h-5" />}
                 </button>
               </div>
-              <div className="flex justify-end mt-2 pr-2">
-                <button 
-                  type="button"
-                  onClick={() => setIsForgotModalOpen(true)}
-                  className="text-xs font-bold text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  Forgot Password?
-                </button>
-              </div>
             </div>
             
             <button 
@@ -113,12 +102,6 @@ export default function LoginPage() {
           </div>
         </div>
       </div>
-
-      <ForgotPasswordModal 
-        isOpen={isForgotModalOpen} 
-        onClose={() => setIsForgotModalOpen(false)}
-        defaultEmail={email}
-      />
 
       <AuthIllustration />
     </div>

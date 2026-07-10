@@ -25,8 +25,6 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
 
   // Password State
   const [isResetting, setIsResetting] = useState(false);
-  const [otpSent, setOtpSent] = useState(false);
-  const [otp, setOtp] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
@@ -71,39 +69,22 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
     }
   };
 
-  const handleSendOTP = async () => {
-    if (!user?.email) return;
-    setIsResetting(true);
-    try {
-      await api.post('/auth/forgot-password', { email: user.email });
-      setOtpSent(true);
-      toast.success('OTP sent to your email');
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Failed to send OTP');
-    } finally {
-      setIsResetting(false);
-    }
-  };
-
-  const handleResetPassword = async (e: React.FormEvent) => {
+  const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!otp || !newPassword) return;
+    if (!newPassword || newPassword.length < 8) {
+      toast.error('Password must be at least 8 characters');
+      return;
+    }
 
     setIsResetting(true);
     try {
-      await api.post('/auth/reset-password', { 
-        email: user?.email, 
-        otp, 
-        newPassword 
-      });
+      await api.put('/auth/profile', { password: newPassword });
       toast.success('Password changed successfully');
-      setOtpSent(false);
-      setOtp('');
       setNewPassword('');
       setActiveTab('profile');
       onClose();
     } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Failed to reset password');
+      toast.error(error.response?.data?.message || 'Failed to change password');
     } finally {
       setIsResetting(false);
     }
@@ -229,90 +210,43 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
                 </div>
               </form>
             ) : (
-              <div className="space-y-6">
-                {!otpSent ? (
-                  <div className="text-center space-y-4">
-                    <div className="mx-auto w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center text-blue-600 mb-4">
-                      <KeyRound size={32} />
-                    </div>
-                    <h3 className="text-lg font-medium text-gray-900">Change Password</h3>
-                    <p className="text-sm text-gray-500 pb-2">
-                      We'll send a One-Time Password (OTP) to <strong>{user?.email}</strong> to verify your identity.
-                    </p>
+              <form onSubmit={handleChangePassword} className="space-y-6">
+                <div className="text-center space-y-2">
+                  <div className="mx-auto w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center text-blue-600 mb-2">
+                    <KeyRound size={32} />
+                  </div>
+                  <h3 className="text-lg font-medium text-gray-900">Change Password</h3>
+                  <p className="text-sm text-gray-500">Set a new password for your account.</p>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">New Password</label>
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-400 outline-none transition-all pr-10"
+                      placeholder="Enter new password"
+                      required
+                      minLength={8}
+                    />
                     <button
-                      onClick={handleSendOTP}
-                      disabled={isResetting}
-                      className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl font-medium transition-all disabled:opacity-50"
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                     >
-                      {isResetting ? (
-                        <Loader2 size={18} className="animate-spin" />
-                      ) : (
-                        'Send OTP'
-                      )}
+                      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                     </button>
                   </div>
-                ) : (
-                  <form onSubmit={handleResetPassword} className="space-y-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
-                        Enter OTP
-                      </label>
-                      <input
-                        type="text"
-                        value={otp}
-                        onChange={(e) => setOtp(e.target.value)}
-                        className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-400 outline-none transition-all text-center tracking-[0.5em] font-mono text-lg"
-                        placeholder="••••••"
-                        maxLength={6}
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
-                        New Password
-                      </label>
-                      <div className="relative">
-                        <input
-                          type={showPassword ? 'text' : 'password'}
-                          value={newPassword}
-                          onChange={(e) => setNewPassword(e.target.value)}
-                          className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-400 outline-none transition-all pr-10"
-                          placeholder="Enter new password"
-                          required
-                          minLength={6}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword(!showPassword)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                        >
-                          {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                        </button>
-                      </div>
-                    </div>
-                    <div className="pt-4 flex gap-3">
-                      <button
-                        type="button"
-                        onClick={() => setOtpSent(false)}
-                        className="flex-1 px-4 py-2.5 border border-gray-200 text-gray-700 rounded-xl hover:bg-gray-50 font-medium transition-colors"
-                      >
-                        Back
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={isResetting || !otp || !newPassword}
-                        className="flex-1 flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl font-medium transition-all disabled:opacity-50"
-                      >
-                        {isResetting ? (
-                          <Loader2 size={18} className="animate-spin" />
-                        ) : (
-                          'Reset Password'
-                        )}
-                      </button>
-                    </div>
-                  </form>
-                )}
-              </div>
+                </div>
+                <button
+                  type="submit"
+                  disabled={isResetting || newPassword.length < 8}
+                  className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl font-medium transition-all disabled:opacity-50"
+                >
+                  {isResetting ? <Loader2 size={18} className="animate-spin" /> : 'Update Password'}
+                </button>
+              </form>
             )}
           </div>
         </motion.div>

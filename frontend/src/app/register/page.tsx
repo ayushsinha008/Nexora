@@ -28,8 +28,13 @@ export default function RegisterPage() {
     e.preventDefault();
     setIsLoading(true);
     try {
-      await api.post('/auth/register', { name, email, password });
-      toast.success('OTP sent to your email!');
+      const res = await api.post('/auth/register', { name, email, password });
+      if (res.data.otp) {
+        setOtp(res.data.otp);
+        toast.success(`Your OTP: ${res.data.otp}`, { duration: 30000 });
+      } else {
+        toast.success('OTP sent to your email!');
+      }
       setStep(2);
     } catch (error: any) {
       if (error.code === 'ECONNABORTED') {

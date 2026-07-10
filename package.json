@@ -1,4 +1,14 @@
 {
+  "name": "nexora",
+  "private": true,
+  "description": "Nexora monorepo — Railway builds backend from repo root",
+  "scripts": {
+    "build": "npm --prefix backend install && npm --prefix backend run build",
+    "start": "npm --prefix backend start"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "devDependencies": {
     "playwright": "^1.61.1"
   }

@@ -15,8 +15,7 @@ for (const key of requiredEnv) {
 }
 
 if (process.env.NODE_ENV === 'production' && !process.env.CLIENT_URL) {
-  console.error('CLIENT_URL must be set in production');
-  process.exit(1);
+  console.warn('Warning: CLIENT_URL is not set. Set it to your Vercel frontend URL for CORS.');
 }
 
 const server = http.createServer(app);

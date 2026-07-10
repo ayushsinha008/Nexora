@@ -26,9 +26,18 @@ const app = express();
 
 app.set('trust proxy', 1);
 
+const defaultOrigins = ['http://localhost:3000'];
+const clientUrl = process.env.CLIENT_URL;
+const allowedOrigins = clientUrl ? [...defaultOrigins, clientUrl] : defaultOrigins;
+
 app.use(cors({
-  origin: process.env.CLIENT_URL || 'http://localhost:3000',
-  credentials: true
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.includes(origin)) return callback(null, true);
+    if (origin.endsWith('.vercel.app')) return callback(null, true);
+    callback(new Error(`CORS blocked for origin: ${origin}`));
+  },
+  credentials: true,
 }));
 app.use(helmet({
   contentSecurityPolicy: process.env.NODE_ENV === 'production' ? undefined : false,

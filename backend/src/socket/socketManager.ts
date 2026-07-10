@@ -65,9 +65,13 @@ export const initializeSocket = (server: http.Server) => {
   io = new Server(server, {
 
     cors: {
-
-      origin: process.env.CLIENT_URL || 'http://localhost:3000',
-
+      origin: (origin, callback) => {
+        if (!origin) return callback(null, true);
+        const clientUrl = process.env.CLIENT_URL;
+        if (origin === 'http://localhost:3000' || origin === clientUrl) return callback(null, true);
+        if (origin.endsWith('.vercel.app')) return callback(null, true);
+        callback(new Error('Not allowed by CORS'));
+      },
       methods: ['GET', 'POST'],
 
       credentials: true,

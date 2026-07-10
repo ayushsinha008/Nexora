@@ -1,7 +1,7 @@
 import nodemailer from 'nodemailer';
 import type SMTPTransport from 'nodemailer/lib/smtp-transport';
 
-const EMAIL_TIMEOUT_MS = 15000;
+const EMAIL_TIMEOUT_MS = 20000;
 
 function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
   return Promise.race([
@@ -10,28 +10,8 @@ function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promi
   ]);
 }
 
-const sendEmail = async (options: { email: string; subject: string; message: string }) => {
-  const user = process.env.EMAIL_USER?.trim();
-  const pass = process.env.EMAIL_PASS?.trim().replace(/\s+/g, '');
-
-  if (!user || !pass) {
-    throw new Error('Email service is not configured on the server (EMAIL_USER / EMAIL_PASS).');
-  }
-
-  const smtpOptions: SMTPTransport.Options = {
-    host: 'smtp.gmail.com',
-    port: 465,
-    secure: true,
-    auth: { user, pass },
-    connectionTimeout: EMAIL_TIMEOUT_MS,
-    greetingTimeout: EMAIL_TIMEOUT_MS,
-    socketTimeout: EMAIL_TIMEOUT_MS,
-    tls: { minVersion: 'TLSv1.2' },
-  };
-
-  const transporter = nodemailer.createTransport(smtpOptions);
-
-  const mailOptions = {
+function buildMailOptions(user: string, options: { email: string; subject: string; message: string }) {
+  return {
     from: `Nexora <${user}>`,
     to: options.email,
     subject: options.subject,
@@ -44,8 +24,62 @@ const sendEmail = async (options: { email: string; subject: string; message: str
       </div>
     `,
   };
+}
 
+async function trySmtpSend(smtpOptions: SMTPTransport.Options, mailOptions: nodemailer.SendMailOptions) {
+  const transporter = nodemailer.createTransport(smtpOptions);
   await withTimeout(transporter.sendMail(mailOptions), EMAIL_TIMEOUT_MS, 'Email send timed out');
+}
+
+const sendEmail = async (options: { email: string; subject: string; message: string }) => {
+  const user = process.env.EMAIL_USER?.trim();
+  const pass = process.env.EMAIL_PASS?.trim().replace(/\s+/g, '');
+
+  if (!user || !pass) {
+    throw new Error('Email service is not configured on the server (EMAIL_USER / EMAIL_PASS).');
+  }
+
+  const mailOptions = buildMailOptions(user, options);
+  const auth = { user, pass };
+
+  const smtpConfigs: SMTPTransport.Options[] = [
+    {
+      host: 'smtp.gmail.com',
+      port: 587,
+      secure: false,
+      requireTLS: true,
+      auth,
+      connectionTimeout: EMAIL_TIMEOUT_MS,
+      greetingTimeout: EMAIL_TIMEOUT_MS,
+      socketTimeout: EMAIL_TIMEOUT_MS,
+      tls: { minVersion: 'TLSv1.2' },
+    },
+    {
+      host: 'smtp.gmail.com',
+      port: 465,
+      secure: true,
+      auth,
+      connectionTimeout: EMAIL_TIMEOUT_MS,
+      greetingTimeout: EMAIL_TIMEOUT_MS,
+      socketTimeout: EMAIL_TIMEOUT_MS,
+      tls: { minVersion: 'TLSv1.2' },
+    },
+  ];
+
+  let lastError: unknown;
+  for (const config of smtpConfigs) {
+    try {
+      await trySmtpSend(config, mailOptions);
+      return;
+    } catch (err) {
+      lastError = err;
+      console.error(`SMTP failed on port ${config.port}:`, err);
+    }
+  }
+
+  const message =
+    lastError instanceof Error ? lastError.message : 'Unknown SMTP error';
+  throw new Error(`Gmail SMTP failed: ${message}`);
 };
 
 export default sendEmail;

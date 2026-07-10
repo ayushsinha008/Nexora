@@ -56,7 +56,7 @@ export const registerUser = async (req: Request, res: Response, next: NextFuncti
       } catch (err) {
         console.error('Registration email failed:', err);
         res.status(500);
-        throw new Error('Email could not be sent. Check Gmail App Password on Render or try again.');
+        throw new Error('Email could not be sent. Regenerate Gmail App Password on Google and update Render EMAIL_PASS.');
       }
     } else {
       res.status(400);

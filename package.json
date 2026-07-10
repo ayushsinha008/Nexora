@@ -3,7 +3,7 @@
   "private": true,
   "description": "Nexora monorepo — Railway builds backend from repo root",
   "scripts": {
-    "build": "npm --prefix backend install && npm --prefix backend run build",
+    "build": "npm --prefix backend install --include=dev && npm --prefix backend run build",
     "start": "npm --prefix backend start"
   },
   "engines": {
